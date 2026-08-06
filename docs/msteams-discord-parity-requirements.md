@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** Approved for M0 implementation — PR 0、PR 1A、PR 1B 可開始；PR 3 完成前仍須通過 D3 live-tenant 驗收
+- **狀態：** Approved for M0 implementation — PR 0–PR 3 已有 implementation branches；PR 3 完成與上線前仍須通過 D3 live-tenant 驗收
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -16,6 +16,7 @@
 - [Custom Gateway ADR](adr/custom-gateway.md)
 - [Gateway capabilities and delivery semantics ADR](adr/gateway-capabilities-and-delivery-semantics.md)
 - [Teams ephemeral ingress route and duplicate suppression ADR](adr/teams-ephemeral-ingress-state.md)
+- [Teams real send acknowledgement and reply correlation ADR](adr/teams-real-send-acknowledgement.md)
 - [Multi-platform adapters ADR](adr/multi-platform-adapters.md)
 - [Review Contract](review-contract.md)
 
@@ -724,11 +725,14 @@ Command table：
 
 #### PR 3 — Real send／reply acknowledgement
 
+**Automated implementation complete；release blocked by D3 live-tenant matrix.**
+
 - Event ID只做 route lookup。
 - New↔new send回真實 activity ID。
 - Standalone／Unified structured outcome。
 - Legacy capability fallback。
 - Normal reply行為須通過 D3 live-tenant matrix。
+- 決策與 compatibility matrix 見 [Teams real send acknowledgement ADR](adr/teams-real-send-acknowledgement.md)。
 
 #### PR 4 — Edit／delete bot-own message
 
@@ -950,4 +954,4 @@ Microsoft protocol sources：
 2. PR 1A：fail-closed command dispatch。
 3. PR 1B：Bot Connector transport hardening。
 
-PR 0、PR 1A、PR 1B 可立即開始；PR 2 依賴 PR 0 的 protocol foundation。PR 3 可在 PR 2 後實作，但完成與上線前必須通過 D3 live-tenant reply-chain matrix。
+PR 0、PR 1A、PR 1B、PR 2 與 PR 3 的 automated implementation 已建立 stacked branches。PR 3 在完成與上線前仍必須通過 D3 live-tenant reply-chain matrix；自動化 mock 與 protocol tests 不得取代此 gate。

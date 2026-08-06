@@ -7,6 +7,7 @@
   - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Custom Gateway](custom-gateway.md)
+  - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
 
 ## Context
 
@@ -104,10 +105,10 @@ accepted dedupe entry or route may be evicted with a warning. Active
 HTTP 503. A stale publishing owner is failed after a bounded internal timeout so
 waiters cannot remain blocked indefinitely.
 
-The legacy conversation-to-service-URL cache remains temporarily for the PR 1
-outbound path. It receives the same TTL and capacity bound and is removed again
-when local publication fails. PR 3 replaces this compatibility lookup with the
-`event_id` route.
+PR 2 initially retained the legacy conversation-to-service-URL cache for the
+existing outbound path. PR 3 removed that compatibility cache: outbound sends
+now resolve the authenticated route directly by `event_id` and verify the
+reply's conversation before using its gateway-local service URL.
 
 ## Security and privacy
 
@@ -142,5 +143,6 @@ the documented defaults.
   overload; warnings make this visible.
 - A successful broadcast can still be lost after process failure or consumer
   lag. Durable delivery requires a later inbox/outbox design.
-- Real Teams reply-chain routing and activity acknowledgement remain PR 3 work
-  and still require the D3 live-tenant acceptance matrix.
+- PR 3 implements real activity acknowledgement and route-based outbound
+  correlation. Teams reply-chain presentation still requires the D3
+  live-tenant acceptance matrix.

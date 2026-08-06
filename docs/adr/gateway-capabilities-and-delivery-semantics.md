@@ -30,7 +30,7 @@ The following decisions are frozen for M0:
 | --- | --- |
 | D1 | M0 supports one process replica and one active Standalone Core consumer per platform. Ingress after local enqueue is best-effort; there is no crash replay or exactly-once claim. A second consumer is warned at high severity and reported as unsupported, but is not rejected in this backward-compatible release. |
 | D2 | Standalone uses an optional, client-initiated capability handshake. A peer that does not complete a supported handshake remains in legacy mode; missing ACKs are not delivery failures in legacy mode. |
-| D3 | `GatewayEvent.event_id` is correlation metadata, never a platform activity ID. New↔new create/send must eventually return the real platform message ID. Teams channel-root and reply-chain behavior remains gated by the Microsoft 365 live-tenant matrix before PR 3 can ship. |
+| D3 | `GatewayEvent.event_id` is correlation metadata, never a platform activity ID. New↔new create/send returns the real platform message ID. Teams channel-root and reply-chain presentation remains gated by the Microsoft 365 live-tenant matrix before PR 3 can ship. |
 | D4 | Teams M0 supports Microsoft commercial public cloud only. Sovereign-cloud and custom-proxy endpoints require an explicit future cloud profile. |
 | D5 | User-visible status and content streaming are independent capabilities. Teams M1 status must not reuse a streaming placeholder implicitly. |
 
@@ -85,7 +85,7 @@ A new Gateway responds:
   "protocol_version": 1,
   "capabilities": {
     "teams": {
-      "send_ack": false,
+      "send_ack": true,
       "edit_ack": false,
       "delete_ack": false,
       "can_edit": false,
@@ -146,6 +146,7 @@ Semantics:
 - an ambiguous POST timeout or disconnect is `Unknown` and must not be retried blindly;
 - legacy responses without `outcome` map from the existing `success`, `message_id`, and `error` fields;
 - Core waits only for an operation whose capability advertises the corresponding ACK;
+- Teams advertises `send_ack = true` only after its event-route send path emits a terminal structured response with a non-empty Bot Framework activity ID on delivery;
 - negotiated required ACK timeout defaults to 12 seconds and is configurable as `[gateway].gateway_ack_timeout_secs`;
 - configuration rejects zero, a budget at or above `pool.prompt_hard_timeout_secs`, and a Teams budget at or below the 10-second Connector timeout;
 - legacy response waits preserve their previous best-effort behavior.
