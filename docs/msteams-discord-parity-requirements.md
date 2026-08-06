@@ -15,6 +15,7 @@
 - [Teams platform capability schema](platforms/schema/teams.toml)
 - [Custom Gateway ADR](adr/custom-gateway.md)
 - [Gateway capabilities and delivery semantics ADR](adr/gateway-capabilities-and-delivery-semantics.md)
+- [Teams ephemeral ingress route and duplicate suppression ADR](adr/teams-ephemeral-ingress-state.md)
 - [Multi-platform adapters ADR](adr/multi-platform-adapters.md)
 - [Review Contract](review-contract.md)
 
