@@ -8,6 +8,7 @@
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Custom Gateway](custom-gateway.md)
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
+  - [Teams bot-owned message mutations](teams-owned-message-mutations.md)
 
 ## Context
 
@@ -92,7 +93,7 @@ Three positive settings control state:
 | --- | ---: | --- |
 | `teams.dedupe_ttl_secs` | 600 | Accepted duplicate suppression window |
 | `teams.route_ttl_secs` | 3600 | Authenticated ephemeral route lifetime |
-| `teams.max_route_entries` | 10000 | Independent capacity bound for route and dedupe maps |
+| `teams.max_route_entries` | 10000 | Independent capacity bound for route and dedupe maps; PR 4 applies the same independent bound to bot-owned activities |
 
 Equivalent Standalone environment variables are
 `TEAMS_DEDUPE_TTL_SECS`, `TEAMS_ROUTE_TTL_SECS`, and

@@ -3,7 +3,7 @@
 - **Status:** Accepted for M0
 - **Date:** 2026-08-06
 - **Decision owners:** OpenAB maintainers
-- **Related:** [Custom Gateway](custom-gateway.md), [Unified Binary](unified-binary.md), [Multi-Platform Adapters](multi-platform-adapters.md), [Teams–Discord parity requirements](../msteams-discord-parity-requirements.md)
+- **Related:** [Custom Gateway](custom-gateway.md), [Unified Binary](unified-binary.md), [Multi-Platform Adapters](multi-platform-adapters.md), [Teams–Discord parity requirements](../msteams-discord-parity-requirements.md), [Teams bot-owned message mutations](teams-owned-message-mutations.md)
 
 ## Context
 
@@ -43,6 +43,7 @@ struct AdapterCapabilities {
     send_ack: bool,
     edit_ack: bool,
     delete_ack: bool,
+    supports_target_message_id: bool,
     can_edit: bool,
     can_delete: bool,
     streaming_mode: StreamingMode,
@@ -55,6 +56,7 @@ struct AdapterCapabilities {
 Capability defaults fail closed:
 
 - no required ACK;
+- no additive command-target field support;
 - no edit or delete support;
 - streaming disabled;
 - status side effects disabled;
@@ -86,10 +88,11 @@ A new Gateway responds:
   "capabilities": {
     "teams": {
       "send_ack": true,
-      "edit_ack": false,
-      "delete_ack": false,
-      "can_edit": false,
-      "can_delete": false,
+      "edit_ack": true,
+      "delete_ack": true,
+      "supports_target_message_id": true,
+      "can_edit": true,
+      "can_delete": true,
       "streaming_mode": "disabled",
       "show_streaming_placeholder": true,
       "message_limit": { "unit": "characters", "max": 4096 },
@@ -147,6 +150,7 @@ Semantics:
 - legacy responses without `outcome` map from the existing `success`, `message_id`, and `error` fields;
 - Core waits only for an operation whose capability advertises the corresponding ACK;
 - Teams advertises `send_ack = true` only after its event-route send path emits a terminal structured response with a non-empty Bot Framework activity ID on delivery;
+- Teams advertises edit/delete ACK and `supports_target_message_id` only after bot-owned mutation enforcement emits a terminal response on every command path;
 - negotiated required ACK timeout defaults to 12 seconds and is configurable as `[gateway].gateway_ack_timeout_secs`;
 - configuration rejects zero, a budget at or above `pool.prompt_hard_timeout_secs`, and a Teams budget at or below the 10-second Connector timeout;
 - legacy response waits preserve their previous best-effort behavior.

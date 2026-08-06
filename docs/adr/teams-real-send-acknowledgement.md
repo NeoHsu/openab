@@ -8,6 +8,7 @@
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Custom Gateway](custom-gateway.md)
+  - [Teams bot-owned message mutations](teams-owned-message-mutations.md)
 
 ## Context
 
@@ -140,9 +141,11 @@ process. `ChatAdapter::send_message` and `send_message_with_reply` return a
 `Unknown` outcomes become errors; Unified no longer fabricates a synthetic ID
 for Teams delivery.
 
-Other Unified platforms retain their existing behavior. Teams capabilities
-report required send acknowledgement while edit, delete, streaming, and status
-remain disabled.
+Other Unified platforms retain their existing behavior. At the PR 3 boundary,
+Teams capabilities report required send acknowledgement while edit, delete,
+streaming, and status remain disabled. The later
+[bot-owned mutation decision](teams-owned-message-mutations.md) enables guarded
+edit/delete without enabling streaming.
 
 ### Activity DTO
 

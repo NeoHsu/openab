@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** Approved for M0 implementation — PR 0–PR 3 已有 implementation branches；PR 3 完成與上線前仍須通過 D3 live-tenant 驗收
+- **狀態：** Approved for M0 implementation — PR 0–PR 4 已有 implementation branches；PR 3／PR 4 完成與上線前仍須通過 Microsoft 365 live-tenant 驗收
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -17,6 +17,7 @@
 - [Gateway capabilities and delivery semantics ADR](adr/gateway-capabilities-and-delivery-semantics.md)
 - [Teams ephemeral ingress route and duplicate suppression ADR](adr/teams-ephemeral-ingress-state.md)
 - [Teams real send acknowledgement and reply correlation ADR](adr/teams-real-send-acknowledgement.md)
+- [Teams bot-owned message mutations ADR](adr/teams-owned-message-mutations.md)
 - [Multi-platform adapters ADR](adr/multi-platform-adapters.md)
 - [Review Contract](review-contract.md)
 
@@ -185,6 +186,7 @@ struct AdapterCapabilities {
     send_ack: bool,
     edit_ack: bool,
     delete_ack: bool,
+    supports_target_message_id: bool,
     can_edit: bool,
     can_delete: bool,
     streaming_mode: StreamingMode,
@@ -199,7 +201,7 @@ struct AdapterCapabilities {
 - Unified 依 `ChannelRef.platform` 取得 capability，不能由 Telegram 全域設定決定 Teams 行為。
 - Standalone 在 `/ws` connect 時交換 optional hello／capabilities。
 - 未收到 hello 的 peer 視為 legacy，不強制等待 write ACK。
-- 新增 capability 時預設不得改變其他 gateway platform 的行為。
+- 新增 capability 時預設不得改變其他 gateway platform 的行為；`supports_target_message_id` 預設 `false`。
 - 以 capability 取代 `EDIT_RESPONSE_PLATFORMS`、`NON_EDITABLE_PLATFORMS` 等平台名稱 hardcode。
 
 ### 6.2 Rolling upgrade contract
@@ -365,7 +367,7 @@ Gateway 維護 bot-own outbound activity index：
 
 只有此 index 中的 activity 才可由 OpenAB edit／delete。Inbound user activity 只能作 reply／quote target，不能成為 edit／delete target。
 
-M0 的 ownership index 為 process-local；restart 後不承諾編輯舊 bot message。
+M0 的 ownership index 為 process-local；restart 後不承諾編輯舊 bot message。Index 使用 `route_ttl_secs`，並以 `max_route_entries` 作獨立容量上限。
 
 ## 9. Reply、quote 與 Teams thread model
 
@@ -375,18 +377,19 @@ M0 的 ownership index 為 process-local；restart 後不承諾編輯舊 bot mes
 - `GatewayEvent.message_id`：Inbound Teams activity ID。
 - `GatewayReply.reply_to`：Origin event correlation，保留 protocol 相容性。
 - `GatewayReply.quote_message_id`：既有欄位，表示平台 visual reply／quote target。
-- `GatewayReply.target_message_id`：建議新增的 optional command target，供 edit／delete／reaction 使用。
+- `GatewayReply.target_message_id`：additive optional command target，供 edit／delete／reaction 使用。
 
 `event_id` 永不得直接傳入 Bot Connector activity URL 或 `replyToId`。
 
 ### 9.2 `target_message_id` migration
 
-若新增 `target_message_id`：
+`target_message_id` 採以下 migration：
 
-- New Core 對 new Gateway 同時保留 `reply_to = origin event ID` 並填入 `target_message_id`。
-- 在 capability 未宣告 target-field support 時，command path 可暫時把 target 複寫到 legacy `reply_to`。
+- New Core 對宣告 `supports_target_message_id` 的 Gateway 同時保留 `reply_to = origin event ID` 並填入 `target_message_id`。
+- Capability 未宣告 target-field support 或 hello 尚未完成時，command path 將 target 複寫到 legacy `reply_to`。
 - New Gateway 優先讀 `target_message_id`，缺少時才依 command 使用 legacy `reply_to`。
 - 一般 send 不得以 command fallback 規則解讀 `reply_to`。
+- New-field command 必須以 live origin route 固定 app／tenant／conversation；legacy target 若跨 tenant ambiguous 則 fail closed。
 
 ### 9.3 Teams reply-chain validation
 
@@ -736,11 +739,14 @@ Command table：
 
 #### PR 4 — Edit／delete bot-own message
 
+**Automated implementation complete；release blocked by Microsoft 365 mutation matrix.**
+
 - `target_message_id` migration。
 - Outbound ownership index。
 - PUT／DELETE Bot Connector API。
-- Operation-specific ACK／timeout／retry。
+- Operation-specific ACK／timeout／bounded `429` retry。
 - 同 conversation write serialization。
+- 決策與 compatibility matrix 見 [Teams bot-owned message mutations ADR](adr/teams-owned-message-mutations.md)。
 
 ### Milestone 1 — Discord-like daily UX
 
@@ -954,4 +960,4 @@ Microsoft protocol sources：
 2. PR 1A：fail-closed command dispatch。
 3. PR 1B：Bot Connector transport hardening。
 
-PR 0、PR 1A、PR 1B、PR 2 與 PR 3 的 automated implementation 已建立 stacked branches。PR 3 在完成與上線前仍必須通過 D3 live-tenant reply-chain matrix；自動化 mock 與 protocol tests 不得取代此 gate。
+PR 0、PR 1A、PR 1B、PR 2、PR 3 與 PR 4 的 automated implementation 已建立 stacked branches。PR 3／PR 4 在完成與上線前仍必須通過 D3 reply-chain 與 send／update／delete live-tenant matrix；自動化 mock 與 protocol tests 不得取代此 gate。
