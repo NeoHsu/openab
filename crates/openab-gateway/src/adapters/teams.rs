@@ -6,7 +6,7 @@ use serde::Deserialize;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, RwLock};
-use tracing::{debug, info, warn};
+use tracing::{debug, error, info, warn};
 
 // --- Bot Framework activity types ---
 
@@ -1042,7 +1042,13 @@ pub async fn webhook(
         (validated_service_url.to_string(), Instant::now()),
     );
 
-    let json = serde_json::to_string(&event).unwrap();
+    let json = match serde_json::to_string(&event) {
+        Ok(json) => json,
+        Err(serialization_error) => {
+            error!(error = %serialization_error, "teams: failed to serialize gateway event");
+            return StatusCode::INTERNAL_SERVER_ERROR;
+        }
+    };
     let tenant_id = activity.resolved_tenant_id().unwrap_or("");
     info!(
         conversation = conversation_id,
