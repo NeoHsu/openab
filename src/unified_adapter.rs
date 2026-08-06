@@ -181,6 +181,7 @@ impl UnifiedGatewayAdapter {
             command: command.map(|s| s.into()),
             request_id: None,
             quote_message_id: quote_message_id.map(|s| s.into()),
+            target_message_id: None,
         }
     }
 }
@@ -241,6 +242,7 @@ impl ChatAdapter for UnifiedGatewayAdapter {
             send_ack: cfg!(feature = "teams") && platform == "teams",
             edit_ack: false,
             delete_ack: false,
+            supports_target_message_id: false,
             can_edit,
             can_delete,
             streaming_mode,

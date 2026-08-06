@@ -1691,6 +1691,7 @@ mod tests {
             command: command.map(str::to_owned),
             request_id: None,
             quote_message_id: None,
+            target_message_id: None,
         }
     }
 

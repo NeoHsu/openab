@@ -1819,6 +1819,7 @@ mod gateway_protocol_tests {
                     command: None,
                     request_id: Some("request-1".into()),
                     quote_message_id: None,
+                    target_message_id: None,
                 },
             )?))
             .await?;
@@ -1898,6 +1899,7 @@ mod gateway_protocol_tests {
                     command: None,
                     request_id: None,
                     quote_message_id: None,
+                    target_message_id: None,
                 },
             )?))
             .await?;
@@ -1967,6 +1969,7 @@ mod gateway_protocol_tests {
             command: None,
             request_id: Some("request-1".into()),
             quote_message_id: None,
+            target_message_id: None,
         };
         let expected_outcomes = [
             schema::WriteOutcome::Delivered {
@@ -2032,6 +2035,7 @@ mod gateway_protocol_tests {
             command: None,
             request_id: None,
             quote_message_id: None,
+            target_message_id: None,
         };
         socket
             .send(Message::Text(serde_json::to_string(&legacy_reply)?))
