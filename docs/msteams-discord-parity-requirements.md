@@ -14,6 +14,7 @@
 - [Microsoft Teams Enterprise Deployment](msteams-enterprise.md)
 - [Teams platform capability schema](platforms/schema/teams.toml)
 - [Custom Gateway ADR](adr/custom-gateway.md)
+- [Gateway capabilities and delivery semantics ADR](adr/gateway-capabilities-and-delivery-semantics.md)
 - [Multi-platform adapters ADR](adr/multi-platform-adapters.md)
 - [Review Contract](review-contract.md)
 
