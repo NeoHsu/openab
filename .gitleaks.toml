@@ -1,0 +1,13 @@
+title = "OpenAB gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated artifacts and deterministic test-only fixtures"
+paths = [
+  '''target/''',
+  '''graphify-out/''',
+  '''crates/openab-gateway/testdata/lineworks_test_key\.pem$''',
+]
+regexes = ['''MIIBogIBAAJBALvRE\+oCMiEhtfO5ufaVc9wGPUMgPGxmVFiMPC''']

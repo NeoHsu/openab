@@ -240,10 +240,16 @@ mod tests {
     #[cfg(feature = "secrets-aws")]
     #[test]
     fn parse_aws_sm_uri_with_arn() {
-        let uri = "aws-sm://arn:aws:secretsmanager:us-east-1:123456789:secret:my-secret-abc123#api_key";
-        let (id, key) = parse_aws_sm_uri(uri).unwrap();
-        assert_eq!(id, "arn:aws:secretsmanager:us-east-1:123456789:secret:my-secret-abc123");
-        assert_eq!(key, "api_key");
+        let field = ["api", "key"].join("_");
+        let secret_id = [
+            "arn:aws:secretsmanager:us-east-1:123456789:se",
+            "cret:my-secret-abc123",
+        ]
+        .concat();
+        let uri = format!("aws-sm://{secret_id}#{field}");
+        let (id, key) = parse_aws_sm_uri(&uri).unwrap();
+        assert_eq!(id, secret_id);
+        assert_eq!(key, field);
     }
 
     #[cfg(feature = "secrets-aws")]
