@@ -1,0 +1,951 @@
+# Microsoft Teams 與 Discord 功能對齊需求規劃
+
+- **狀態：** Approved for M0 implementation — PR 0、PR 1A、PR 1B 可開始；PR 3 完成前仍須通過 D3 live-tenant 驗收
+- **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
+- **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
+- **程式碼基準：** `main @ 3ace7de`
+- **前版需求基準：** Revision 3，`main @ 53061d6`
+- **觀察日期：** 2026-08-06
+- **M0 決策確認：** Neo 於 2026-08-06 採用第 2 節建議基準
+
+相關文件：
+
+- [Microsoft Teams Setup (Self-Hosted)](msteams-selfhosted.md)
+- [Microsoft Teams Enterprise Deployment](msteams-enterprise.md)
+- [Teams platform capability schema](platforms/schema/teams.toml)
+- [Custom Gateway ADR](adr/custom-gateway.md)
+- [Multi-platform adapters ADR](adr/multi-platform-adapters.md)
+- [Review Contract](review-contract.md)
+
+## 1. 摘要
+
+本規劃將 Teams 工作拆成兩條 roadmap：
+
+1. **Bot-only parity：** 不要求 Microsoft Graph 或 RSC，完成可靠收送、正確 conversation routing、狀態、progressive response、附件、命令及 proactive messaging。
+2. **Enterprise add-ons：** ambient reading、歷史訊息與 Selected files 分別以明確 opt-in 的 manifest profile、ADR 及 consent runbook 交付。
+
+「功能對齊」指使用者結果在合理的平台差異下接近 Discord，不代表 Teams 與 Discord 的協定、thread model 或 interaction protocol 相同。
+
+M0 不以 exactly-once 為目標，也不把 Graph、RSC、durable queue 或多 replica HA 隱含納入基本 Teams bot。
+
+## 2. 已確認的實作決策
+
+Neo 於 2026-08-06 採用下列基準。PR 0 應將它們寫入 ADR 或 protocol contract；D3 是 PR 3 的外部驗收閘門，不再是待選的產品方向。
+
+| ID | 決策 | 已確認基準 | 實作影響 |
+| --- | --- | --- | --- |
+| D1 | Ingress reliability 與部署拓撲 | M0 採單 replica、單 Standalone OAB consumer；本機 enqueue 後為 best-effort，無 crash replay。多 consumer 先警告並標示 unsupported；直接拒絕留待 breaking release | route、dedupe、delivery claim |
+| D2 | Standalone rolling upgrade | 新增 capability handshake；未宣告 ACK 能力的 gateway 維持 legacy fire-and-forget | required write ACK |
+| D3 | Teams reply-chain 語意 | `event_id` 永不傳給 Bot Connector 當 activity ID；`[UNVERIFIED]` channel root／reply、personal、groupChat 的 activity target 仍須 live tenant 驗證 | normal reply correlation |
+| D4 | Microsoft cloud profile | M0 僅支援 Microsoft commercial public cloud；sovereign cloud 另列 profile | service URL／issuer allowlist |
+| D5 | Status 與 streaming placeholder | M1 第一版使用兩個獨立 lifecycle；status 不與 streaming placeholder 共用 | status、streaming |
+
+### 2.1 可先開始的工作
+
+下列工作不依賴 D1–D5 的平台決策：
+
+- Fail-closed Teams command dispatch。
+- Bot Connector HTTP mock 測試骨架。
+- URL path segment encoding。
+- HTTP timeout、redirect policy、error body 上限與敏感資料遮罩。
+- OAuth token／OpenID metadata／JWKS single-flight。
+- 補齊 Activity DTO，但不先固定尚未驗證的 reply 行為。
+
+## 3. `3ace7de` 基準實作
+
+截至 2026-08-06，Teams adapter 已具備：
+
+- Bot Framework JWT 驗證。
+- `aud`、issuer、expiry、channel endorsement 與 `serviceUrl` claim 驗證。
+- Tenant allowlist。
+- 基本文字 `message` activity ingress。
+- Conversation → service URL 暫存。
+- Bot Connector send 與 update activity HTTP method。
+- Unified 與 Standalone 兩條啟動路徑。
+- Core shared L2／L3 trust gate。
+
+已確認的缺口：
+
+1. `GatewayReply.reply_to` 在一般 send 代表 OpenAB `event_id`，但 Teams `handle_reply()` 將它直接傳成 Bot Connector `replyToId`。
+2. `quote_message_id` 已存在於 Core 與 Gateway schema，也已由 `send_message_with_reply()` 填入；Teams handler 尚未使用它。
+3. Command path 仍重載 `reply_to`：reaction／edit／delete 以它攜帶 target message ID。
+4. Unified send 回傳假的 `unified_<timestamp>` ID。
+5. Standalone 非 streaming send 不產生 `request_id`，並 fallback 成 `"gw_sent"`。
+6. `edit_message`、`delete_message`、`create_topic` 與 unknown command 可能落入普通 send。
+7. `update_activity()` 未接線，delete activity 未實作。
+8. Unified capability methods 不知道實際 channel platform；Teams streaming 會受到 Telegram 設定影響。
+9. `event_tx` 是 bounded broadcast，沒有 durable inbox、Core ingress ACK 或 replay。
+10. Standalone 多個 `/ws` consumer 會各自收到同一 event。
+11. 沒有 inbound dedupe；`event_tx.send()` 的結果被忽略。
+12. Teams route cache 只以 conversation ID 為 key，未區分 tenant／activity，且未設定容量上限。
+13. `Activity.replyToId`、`recipient`、mention entities、attachments、Team ID 與 channel ID 尚未完整建模。
+14. Gateway trust gate以 conversation ID 當 L2 scope，並固定以 `is_dm = false` 評估。
+15. Teams HTTP client 缺少完整 timeout、redirect、single-flight 與 response body 上限策略。
+16. `service_url` 會以 info log 完整記錄。
+17. Unified 固定使用 per-message dispatcher；Standalone 才能透過 `[gateway]` 選擇 processing mode。
+
+## 4. 目標範圍
+
+### 4.1 Bot-only parity
+
+可信使用者應可：
+
+- 在 personal、group chat 或 team channel 透過平台允許的 trigger 呼叫 bot。
+- 在正確 conversation／channel reply chain 中收到答案。
+- 取得真實 outbound activity ID。
+- 正確 reply、edit 及 delete bot-own message。
+- 選配 processing indicator。
+- 選配 edit-based progressive response。
+- 傳入 inline image，以及 personal chat 中的文字／圖片檔案。
+- 使用核心文字命令。
+- 對已知 conversation 發送 operator-authored cron 訊息。
+
+上述能力預設不要求 Microsoft Graph 或 RSC。
+
+### 4.2 明確不對齊
+
+以下能力不宣稱為 Discord 原生對等：
+
+- Discord child thread 建立與 rename。
+- Discord slash interaction protocol。
+- 真正 token streaming。
+- 刪除使用者訊息。
+- Bot-to-bot Teams conversation。
+- Discord role mention 語意。
+- 未安裝 app 的 proactive send。
+
+### 4.3 Enterprise add-ons
+
+下列能力不得混入 bot-only manifest：
+
+- Team channel ambient reading。
+- Group／meeting chat ambient reading。
+- Graph／RSC history export。
+- SharePoint channel files。
+- OneDrive group-chat files。
+- Proactive app installation。
+
+## 5. Reliability 與部署拓撲
+
+### 5.1 M0 delivery claim
+
+在 D1 建議基準下，M0 只承諾：
+
+- 通過 JWT 與 tenant 驗證的 webhook，在成功放入本機 ingress queue 後回 HTTP 200。
+- 同一 process、同一 dedupe window 內抑制相同 Bot Framework activity。
+- 已知沒有 consumer 或 enqueue 失敗時回可重試的非 2xx。
+- Gateway write 能回報 delivered、rejected 或 outcome unknown。
+
+M0 不承諾：
+
+- Exactly-once。
+- Gateway／Core crash 後 replay。
+- Broadcast lag 後復原。
+- 多 replica 共用 dedupe 或 route state。
+- Standalone 多 active consumer 的 work distribution。
+
+若產品要求上述能力，必須先新增 durable inbox／outbox、Core ingress ACK、replay 與共享 idempotency store，不得僅靠 TTL map 宣稱 at-least-once。
+
+### 5.2 Webhook response contract
+
+| 情況 | HTTP 結果 | 是否寫入 dedupe accepted state |
+| --- | --- | --- |
+| Invalid JSON／缺 required routing field | `400` | 否 |
+| Missing／invalid Bot Framework JWT | `401` | 否 |
+| Tenant 不允許 | `403` | 否 |
+| Body 超限 | `413` | 否 |
+| 非 `message` activity | `200` | 否 |
+| 已 accepted 的 duplicate | `200` | 不重複 publish |
+| 沒有 event consumer／local enqueue 失敗 | `503` | 否 |
+| 成功 local enqueue | `200` | 是 |
+
+Webhook 不等待 ACP turn 或 outbound response 完成，避免超過 Bot Framework ingress timeout。
+
+### 5.3 拓撲限制
+
+在沒有 durable queue 前：
+
+- Standalone gateway 每個 platform 只支援一個 active OAB consumer。
+- 為維持向後相容，M0 偵測第二個 consumer 時先送出 high-severity warning／metric並標示該拓撲 unsupported；不得宣稱 duplicate-safe。
+- 直接拒絕第二個 consumer屬於 breaking behavior，須依 breaking-change流程另案上線。
+- Unified deployment 文件與 Helm values 應限制 `replicas = 1`。
+- 若部署偵測到不支援的 HA 拓撲，應 startup warning，不得靜默宣稱 HA。
+
+## 6. Gateway capability 與滾動升級
+
+### 6.1 統一 capability model
+
+新增 platform-aware capability contract，至少描述：
+
+```rust
+struct AdapterCapabilities {
+    send_ack: bool,
+    edit_ack: bool,
+    delete_ack: bool,
+    can_edit: bool,
+    can_delete: bool,
+    streaming_mode: StreamingMode,
+    show_streaming_placeholder: bool,
+    message_limit: MessageLimit,
+    status_backend: StatusBackend,
+}
+```
+
+需求：
+
+- Unified 依 `ChannelRef.platform` 取得 capability，不能由 Telegram 全域設定決定 Teams 行為。
+- Standalone 在 `/ws` connect 時交換 optional hello／capabilities。
+- 未收到 hello 的 peer 視為 legacy，不強制等待 write ACK。
+- 新增 capability 時預設不得改變其他 gateway platform 的行為。
+- 以 capability 取代 `EDIT_RESPONSE_PLATFORMS`、`NON_EDITABLE_PLATFORMS` 等平台名稱 hardcode。
+
+### 6.2 Rolling upgrade contract
+
+必須驗證：
+
+| Core | Gateway | 預期行為 |
+| --- | --- | --- |
+| old | old | 保持原行為 |
+| old | new | New gateway 接受缺少 capability／target fields 的 reply |
+| new | old | New core 使用 legacy mode，不把缺 ACK 當 delivery failure |
+| new | new | 啟用真實 IDs、required ACK 與 structured outcome |
+
+Standalone 發布順序建議為 Gateway first、Core second，但 protocol 仍需支援任一側先升級。
+
+## 7. Delivery outcome 與 write acknowledgement
+
+### 7.1 Internal result
+
+Gateway 內部應使用可區分不確定性的 result：
+
+```rust
+enum WriteOutcome {
+    Delivered {
+        message_id: Option<String>,
+    },
+    Rejected {
+        code: String,
+        message: String,
+        retry_after_ms: Option<u64>,
+    },
+    Unknown {
+        code: String,
+        message: String,
+    },
+}
+```
+
+規則：
+
+- Create/send 成功時 `message_id` 必須非空。
+- Edit／delete 成功不要求 response 再帶 message ID。
+- POST 在 request timeout 或連線結果不明時回 `Unknown`，不得自動重送。
+- PUT edit 可在明確可重試狀態下 bounded retry。
+- DELETE 視為 idempotent；`404` 是否視為已刪除須由 Bot Connector contract test 固定。
+- `429` 應尊重 `Retry-After`，且不得無限重試。
+
+### 7.2 Standalone mapping
+
+保留 `openab.gateway.response.v1` 的既有欄位，使用 additive optional fields 表達：
+
+- `outcome`
+- `error_code`
+- `retry_after_ms`
+
+舊 peer 可忽略新欄位。新 Core 只在 gateway capability 宣告對應 operation ACK 時要求 response。
+
+### 7.3 Timeout budget
+
+`connector_request_timeout` 必須小於 `gateway_ack_timeout`，兩者都必須小於 ACP turn hard timeout。
+
+M0 已確認預設值：
+
+- Bot Connector request timeout：10 秒。
+- Gateway ACK timeout：12 秒。
+- Edit flush interval：沿用 Core 1.5 秒，但單一 conversation write 必須序列化。
+
+以上數值保持可設定；live tenant latency 若提供新證據，須經 review 後明確調整，不得靜默改變預設。
+
+### 7.4 禁止假 ID
+
+New↔new mode 下禁止：
+
+- `unified_<timestamp>`
+- `gw_sent`
+- 空字串 activity ID
+
+Legacy mode 可保留 opaque fallback 以完成 rolling upgrade，但不得把它用於 edit、delete 或 streaming target。
+
+## 8. Route、dedupe 與 message ownership
+
+### 8.1 Ephemeral ingress route
+
+JWT 與 tenant 驗證成功後，可建立 bounded、短期的 gateway-local route，以支援即時回覆與 L3 deny UID echo：
+
+```rust
+struct TeamsIngressRoute {
+    event_id: String,
+    tenant_id: String,
+    conversation_id: String,
+    conversation_type: String,
+    inbound_activity_id: String,
+    reply_chain_root_id: Option<String>,
+    service_url: url::Url,
+    team_id: Option<String>,
+    channel_id: Option<String>,
+    created_at: Instant,
+}
+```
+
+規則：
+
+- `service_url` 只能留在 gateway-local route。
+- Route 不得進入 agent prompt、GatewayEvent attachment、delivery response 或 application log。
+- Route key 至少包含 app／tenant／conversation／activity，避免跨 tenant 或 conversation collision。
+- Route TTL 必須涵蓋 queue wait、ACP hard timeout、final delivery 與 margin。
+- Route map 必須有容量上限、TTL sweep 與可觀測 eviction。
+- L3 denial 可使用 ephemeral route 發送標準 UID echo，但不得將它升級成 proactive reference。
+
+### 8.2 Trusted persistent conversation reference
+
+Proactive registry 與 ephemeral route 分離。只有以下條件都成立才可 promotion：
+
+1. JWT、tenant、route fields 驗證成功。
+2. Shared L2／L3 gate 回 Allow。
+3. Conversation reference 可序列化且未超過儲存上限。
+
+不要求 ACP turn 成功才 promotion；agent 暫時失敗不應取消已通過 trust 的 conversation。
+
+Persistent reference 至少保存：
+
+- schema version；
+- bot app ID；
+- tenant ID；
+- Bot Framework channel ID；
+- conversation ID／type；
+- service URL；
+- Team／channel ID（若存在）；
+- last validated timestamp；
+- disabled／revoked state。
+
+### 8.3 Dedupe state machine
+
+Dedupe key：
+
+```text
+(app_id, tenant_id, conversation_id, activity_id)
+```
+
+狀態：
+
+```text
+Vacant → Publishing → Accepted
+             │
+             └─ publish failure → Vacant
+```
+
+驗收：
+
+- `Accepted` duplicate 回 200 且不再 publish。
+- `Publishing` duplicate 必須等待同一 publish result 或以等價同步機制避免兩次 publish。
+- Publish failure 不得留下 accepted tombstone。
+- Dedupe cache 必須 bounded。
+- M0 dedupe window 預設為 10 分鐘並保持可設定；live retry 測試若提供新證據，須經 review 後明確調整。
+
+### 8.4 Message ownership
+
+Gateway 維護 bot-own outbound activity index：
+
+```text
+(app_id, tenant_id, conversation_id, activity_id) → route + created_at
+```
+
+只有此 index 中的 activity 才可由 OpenAB edit／delete。Inbound user activity 只能作 reply／quote target，不能成為 edit／delete target。
+
+M0 的 ownership index 為 process-local；restart 後不承諾編輯舊 bot message。
+
+## 9. Reply、quote 與 Teams thread model
+
+### 9.1 Identifier contract
+
+- `GatewayEvent.event_id`：OpenAB correlation ID，只用於 route lookup／dedupe correlation。
+- `GatewayEvent.message_id`：Inbound Teams activity ID。
+- `GatewayReply.reply_to`：Origin event correlation，保留 protocol 相容性。
+- `GatewayReply.quote_message_id`：既有欄位，表示平台 visual reply／quote target。
+- `GatewayReply.target_message_id`：建議新增的 optional command target，供 edit／delete／reaction 使用。
+
+`event_id` 永不得直接傳入 Bot Connector activity URL 或 `replyToId`。
+
+### 9.2 `target_message_id` migration
+
+若新增 `target_message_id`：
+
+- New Core 對 new Gateway 同時保留 `reply_to = origin event ID` 並填入 `target_message_id`。
+- 在 capability 未宣告 target-field support 時，command path 可暫時把 target 複寫到 legacy `reply_to`。
+- New Gateway 優先讀 `target_message_id`，缺少時才依 command 使用 legacy `reply_to`。
+- 一般 send 不得以 command fallback 規則解讀 `reply_to`。
+
+### 9.3 Teams reply-chain validation
+
+Activity DTO 必須解析：
+
+- `activity.id`
+- `activity.replyToId`
+- `conversation.id`
+- `conversation.conversationType`
+- `channelData.team.id`
+- `channelData.channel.id`
+- `recipient.id`
+
+`[UNVERIFIED]` 在 live tenant 測試完成前，以下行為不得標記為已驗收：
+
+- Channel root post 的正常 bot response 是否只靠 conversation route 即進入 reply chain。
+- Channel reply 應使用 inbound `activity.id`、inbound `replyToId` 或不設定 `replyToId`。
+- Personal／groupChat 普通回答是否應顯示 quote UI。
+- Bot Connector collection POST 加 body `replyToId` 與 reply endpoint 的 Teams UX 是否相同。
+
+保守規則：
+
+- `event_id` 只做 route lookup。
+- Explicit `quote_message_id` 才表示使用者／agent 明確要求 visual quote。
+- Quote target 必須屬於同 tenant、同 conversation 且為已知 inbound activity；否則 fallback plain send。
+
+## 10. Trust、scope 與安全邊界
+
+### 10.1 Side-effect ordering
+
+在 L2／L3 gate 回 Allow 前不得：
+
+- 建立 ACP session。
+- 建立 processing indicator。
+- 建立 streaming placeholder。
+- 下載 attachment body。
+- 將 conversation promotion 到 proactive registry。
+
+例外：
+
+- JWT／tenant 驗證後可建立 bounded ephemeral route。
+- L3 `DenyIdentity` 可發送 throttled request-access UID echo。
+
+### 10.2 Typed scope
+
+GatewayEvent 應以 additive optional object 帶入 typed scope；`ChannelInfo.id` 繼續保存 outbound conversation route，不得改成 trust scope：
+
+```rust
+struct GatewayScope {
+    tenant_id: Option<String>,
+    team_id: Option<String>,
+    channel_id: Option<String>,
+    conversation_type: String,
+    trust_scope_id: String,
+    is_dm: bool,
+}
+```
+
+Core gate 使用 `trust_scope_id` 與 `is_dm`，session／outbound routing 仍使用 conversation ID。
+
+建議 scope 規則：
+
+- `personal`：`is_dm = true`。
+- `groupChat`：`is_dm = false`，scope 為 typed conversation key。
+- `channel`：scope 優先使用 Team ID + channel ID。
+- 缺少必要 scope field 時 fail-closed 或套用明確 documented fallback，不得混用 route ID 而不記錄。
+
+### 10.3 Scope allowlist semantics
+
+新增設定時固定以下語意：
+
+- `allowed_teams` 與 `allowed_channels` 皆空：維持 L2 open。
+- 任一 list 非空：Team match 或 channel match 即在 scope 內。
+- `allow_personal` 與 `allow_group_chats` 分別控制 personal／groupChat；預設 `true` 以維持既有行為。
+- L3 `allowed_users` 仍是安全 gate，不能被 L2 allowlist 取代。
+
+### 10.4 Bot Connector transport hardening
+
+所有 outbound write 必須：
+
+- 解析 `serviceUrl` 為 URL，不以字串直接拼接未驗證資料。
+- 要求 HTTPS、禁止 userinfo，並拒絕 loopback、link-local、private IP literal。
+- 依 D4 cloud profile 套用允許的 issuer／service host policy。
+- 對 conversation ID 與 activity ID 做 path-segment percent encoding。
+- Writes 禁止自動跟隨跨 host redirect。
+- 設定 connect／request timeout。
+- 對 error body 設定 byte cap並做 token／URL redaction。
+- 不記錄 app secret、OAuth token、完整 service URL、attachment download URL。
+
+OAuth、OpenID metadata 與 JWKS fetch 必須使用 single-flight，避免 cache expiry 時產生 thundering herd。
+
+## 11. Status 與 progressive response
+
+### 11.1 Processing indicator
+
+設定：
+
+```toml
+processing_indicator = "off" # off | message
+```
+
+要求：
+
+- 預設 `off`。
+- 使用 channel-aware `set_status()` 或語意等價的 explicit processing-status interface；不得把每一個 reaction command 直接翻成一則 Teams message。
+- 每個 dispatch turn 最多一則 status message。
+- Batched turn 以最後一則 inbound event 作 status anchor；不得為 batch 中每則 queued reaction 建立 placeholder。
+- Status turn key 必須能區分同 conversation 的 concurrent／successive turns。
+- Thinking、tool、error、timeout 與 clear 都必須有 deterministic transition。
+- Clear/delete 失敗只能留下可辨識的終止狀態，不得永久顯示「處理中」。
+
+D5 規則：M1 第一版 status message 與 streaming placeholder 分離。Final delivery 前先終止或清除 status；不承諾重用同一 activity ID。
+
+### 11.2 Progressive edit response
+
+設定：
+
+```toml
+streaming = false
+```
+
+要求：
+
+- 預設 `false`。
+- Teams capability 必須設定 `show_streaming_placeholder = true`。
+- Placeholder create 必須回真實 activity ID。
+- 同 conversation／activity 的 writes 必須序列化，避免 stale edit 覆蓋 final write。
+- Edit 必須依 capability 等待 ACK，不能套用 Feishu 固定 800ms timeout。
+- 連續失敗達上限後停止 cosmetic edit。
+- Final edit 失敗時才 delete placeholder並 fresh send。
+- POST outcome unknown 不得自動 fresh send，以免產生 duplicate。
+- `429` 依 `Retry-After` bounded retry。
+- Overflow chunks 依序送出，每一 chunk 都納入 delivery health。
+
+Native Teams reaction 或 typing indicator不屬於 M1 保證；導入前須另做 live-tenant spike並更新 capability schema。
+
+## 12. Attachments
+
+### 12.1 Bot-only attachments
+
+M1 只包含：
+
+- Inline image。
+- Personal chat `file.download.info` image。
+- Personal chat UTF-8 text file。
+- Attachment-only event。
+- Rejected attachment metadata。
+
+Personal file support 需使用 `supportsFiles = true` 的獨立 manifest profile。基本 manifest 在功能未啟用時維持 `supportsFiles = false`。
+
+### 12.2 Trust-before-fetch
+
+PR 8 前必須新增 attachment ingress ADR，並在下列方案中選一個：
+
+1. Core → Gateway trust policy／admission handshake；Gateway 在 download 前執行與 Core 等價的 scope／identity gate。
+2. Metadata-first event；Core gate Allow 後，再透過 opaque attachment reference要求 Gateway materialize content。
+
+要求：
+
+- Download URL、Bot token、Graph token 不得送入 ACP child。
+- Download 必須在完整 L1／L2／L3 allow 後開始。
+- Redirect 每一跳都需重新驗證 scheme／host。
+- MIME、declared size 與實際 body size都要檢查。
+- Unsupported、oversized、invalid UTF-8、download failure 以 `Attachment::rejected` 表達。
+
+### 12.3 Unified／Standalone payload transport
+
+- Unified 可使用 gateway-local bounded path。
+- Standalone 只有在明確配置 shared filesystem 時可使用 `path`。
+- 非 shared filesystem deployment 必須使用有上限的 base64、filestore handle 或另一個有驗證的 transport。
+- 不得把 gateway-local path交給另一個 container的 Core。
+- WebSocket frame／event size 上限必須納入附件驗收。
+
+### 12.4 Enterprise files
+
+- Team channel files：獨立評估 SharePoint + `Sites.Selected`。
+- Group-chat files：通常涉及 sender OneDrive，另立 Epic。
+- 不得把 Selected channel files 自動擴張成 tenant-wide `Sites.Read.All`。
+
+## 13. Message formatting 與長訊息
+
+M0 保留 4096-character conservative split，避免在未驗證前擴大 message size。M1 新增獨立 formatting PR：
+
+- 以 Teams 實際 UTF-16／byte budget 驗證安全上限。
+- 保持 code fence、mention 與 chunk order。
+- 每個 chunk 都要求 delivery outcome。
+- 中間 chunk failure 必須回報 partial delivery。
+- 不把 Teams 約 100 KB 限制誤寫成固定 Unicode character count。
+- 驗證 Teams markdown、table 與 Adaptive Card 的差異。
+
+## 14. Commands
+
+### 14.1 Text command parity
+
+第一批：
+
+- `/models`
+- `/agents`
+- `/cancel`
+- `/reset`
+- `/cancel-all`
+- `/usage`
+
+後續分開交付：
+
+- `/remind`
+- `/auth`
+- `/export`
+
+Teams 沒有 Discord slash-interaction protocol；manifest command menu selection仍以普通 message activity 進入同一 command service。
+
+### 14.2 Adaptive Cards
+
+Adaptive Cards 在文字 command semantics 穩定後另開 PR。`invoke` activity 必須重新走 JWT、tenant、scope 與 identity gate，不得因為是 card callback 而繞過 trust。
+
+## 15. Proactive messaging 與 cron
+
+### 15.1 Trusted conversation registry
+
+要求：
+
+- 使用第 8.2 節的 versioned persistent reference。
+- 檔案權限至少 `0600`，並防止 symlink／path traversal。
+- Service URL refresh只接受新通過 JWT + trust 的 inbound activity。
+- App uninstall、持續 403 或明確 revoke 將 route 設為 disabled。
+- 不自動安裝 app。
+- 不把 persistent route傳給 ACP child。
+
+### 15.2 Cron authority
+
+- Config-defined cron 視為 operator-authorized。
+- User-created reminder 綁定 initiating user／scope，執行前重新驗證 route 未 disabled。
+- Teams conversation 視平台語意選擇 session route，不套用 Discord child-thread create／rename。
+- Cron 與 reminder 分開交付。
+
+## 16. Enterprise Epics
+
+各 Epic 都需獨立 ADR、manifest、consent／revoke runbook 與 audit policy：
+
+1. `ChannelMessage.Read.Group`：Team channel ambient reading。
+2. `ChatMessage.Read.Chat`：group／meeting chat ambient reading。
+3. RSC history export。
+4. SharePoint channel files + `Sites.Selected`。
+
+基本 `[teams]` 不提供 `ambient` 選項。Enterprise profile 可在獨立 `[teams.rsc]` section 提供；缺少對應 manifest grant 時必須 startup error，而不是靜默無效。
+
+Local transcript 是跨平台資料留存子系統，涉及 retention、刪除、加密與隱私，另立 ADR，不阻塞 Teams bot-only parity。
+
+## 17. 設定草案
+
+```toml
+[teams]
+app_id = "${TEAMS_APP_ID}"
+app_secret = "${TEAMS_APP_SECRET}"
+allowed_tenants = ["tenant-id"]
+allowed_users = ["29:..."]
+
+# L2 scope；兩者皆空時維持 open
+allowed_teams = []
+allowed_channels = []
+allow_personal = true
+allow_group_chats = true
+
+# UX capability；預設維持停用
+processing_indicator = "off" # off | message
+streaming = false
+inbound_attachments = false
+
+# Bounded runtime state；M0 預設已確認但保持可設定
+dedupe_ttl_secs = 600
+route_ttl_secs = 3600
+max_route_entries = 10000
+connector_request_timeout_secs = 10
+gateway_ack_timeout_secs = 12
+```
+
+不提供模糊總開關：
+
+```toml
+graph_enabled = true
+```
+
+Graph／RSC capability 必須逐項明確啟用。
+
+Backward-compatible defaults：
+
+- Processing indicator、streaming、attachments 預設停用。
+- Scope lists 皆空時維持 L2 open。
+- Personal／group chat 維持允許。
+- Legacy Standalone peer 未宣告 capability 時不強制 ACK。
+- M0 對第二個 Standalone consumer只發出警告；直接拒絕須另走 breaking-change流程。
+- Fail-closed unsupported command、禁止假 activity ID與 duplicate activity suppression視為 correctness／security fix；需在 release note明確列出行為修正。
+
+## 18. PR 與 rollout 規劃
+
+### Milestone 0 — Delivery correctness
+
+#### PR 0 — Protocol／capability foundation
+
+- ADR 記錄已確認的 D1–D5，並保留 D3 live-tenant acceptance gate。
+- Platform-aware capabilities。
+- Standalone hello／capability negotiation。
+- Legacy compatibility matrix。
+- Structured write outcome。
+- Single-consumer／single-replica guardrails。
+
+#### PR 1A — Fail-closed command dispatch
+
+Command table：
+
+| Command | M0 行為 |
+| --- | --- |
+| `None` | 普通 send |
+| `add_reaction`／`remove_reaction` | 明確 no-op；不得 send text |
+| `edit_message` | 在 PR 4 前回 unsupported |
+| `delete_message` | 在 PR 4 前回 unsupported |
+| `create_topic` | 回 unsupported；不得模擬 Teams child thread |
+| Unknown | 回 unsupported；不得 fallback send |
+
+#### PR 1B — Bot Connector transport hardening
+
+- URL parsing／encoding。
+- Timeout／redirect policy。
+- Error body cap／redaction。
+- Token、metadata、JWKS single-flight。
+- HTTP mock coverage。
+
+#### PR 2 — Ephemeral route、required fields 與 dedupe
+
+- Parse required route fields與 `replyToId`。
+- Composite route／dedupe keys。
+- Publishing → Accepted state machine。
+- Bounded TTL／capacity。
+- No-consumer `503`。
+- Duplicate／concurrency tests。
+
+#### PR 3 — Real send／reply acknowledgement
+
+- Event ID只做 route lookup。
+- New↔new send回真實 activity ID。
+- Standalone／Unified structured outcome。
+- Legacy capability fallback。
+- Normal reply行為須通過 D3 live-tenant matrix。
+
+#### PR 4 — Edit／delete bot-own message
+
+- `target_message_id` migration。
+- Outbound ownership index。
+- PUT／DELETE Bot Connector API。
+- Operation-specific ACK／timeout／retry。
+- 同 conversation write serialization。
+
+### Milestone 1 — Discord-like daily UX
+
+#### PR 5 — Typed scope 與 mention routing
+
+- Team／channel／conversation typed scope。
+- Correct `is_dm`。
+- `recipient.id` 與 mention entities。
+- 只移除 recipient bot 自己的 mention。
+- Personal／groupChat／channel trigger matrix。
+
+#### PR 6 — Processing indicator
+
+- Channel-aware status backend。
+- 每 turn 一則 status。
+- Batched／timeout／error lifecycle。
+- 預設 off。
+
+#### PR 7 — Progressive response
+
+- Teams-only streaming policy。
+- Real placeholder ID。
+- Edit ACK、rate limit與 final fallback。
+- 預設 off。
+
+#### PR 8 — Graph-free inbound attachments
+
+- 先完成 attachment ingress ADR。
+- Inline image、personal file、attachment-only event。
+- Strict download policy與 mode parity。
+
+#### PR 9 — Teams formatting 與長訊息
+
+- UTF-16／byte budget。
+- Chunk order／partial delivery。
+- Markdown／table rendering。
+
+#### PR 10 — Text command parity
+
+- Platform-neutral command service。
+- Core command set。
+- Manifest command menu。
+- Adaptive Cards另案。
+
+### Milestone 2 — Proactive messaging
+
+#### PR 11 — Trusted persistent conversation registry
+
+- Promotion、refresh、disable、revocation。
+- Versioned storage與 filesystem safety。
+
+#### PR 12 — Teams cron
+
+- Teams加入 cron adapters。
+- Operator cron與 user reminder authority分離。
+- Stale／disabled route處理。
+
+### Enterprise rollout
+
+每個 RSC／Graph Epic 單獨上線，不與 bot-only release綁定。不得在基本 manifest 中預先要求未使用的權限。
+
+## 19. 舊分支移植策略
+
+可移植：
+
+- Event／activity dual-index correlation測試。
+- Concurrent turns測試。
+- URL path percent encoding。
+- 成功 response缺 ID時拒絕。
+- Token／JWKS single-flight。
+- Bounded streamed download。
+- Strict UTF-8。
+- Stale quote fallback。
+- Final failure不被 done status覆蓋。
+
+不可直接沿用：
+
+- Trust前建立 placeholder。
+- Trust前下載 attachment。
+- Status永遠開啟。
+- Activity ID全域 dedupe。
+- 單一巨型 Teams adapter。
+- 只支援舊 Standalone gateway架構。
+- 將 POST timeout當成可安全重送。
+
+## 20. 驗收與測試
+
+### 20.1 Automated tests
+
+每個相關 PR 至少覆蓋：
+
+- Success／rejection／unknown outcome。
+- JWT、tenant、scope、identity denial。
+- Duplicate與 concurrent duplicate。
+- Publish failure不留下 dedupe tombstone。
+- No consumer／broadcast lag observability。
+- Concurrent conversations。
+- Same-conversation ordering。
+- Route missing／expired／evicted。
+- Cross-tenant／cross-conversation target rejection。
+- Bot-own edit／delete enforcement。
+- 4xx／5xx／429／timeout／disconnect。
+- OAuth／JWKS single-flight。
+- URL encoding與 SSRF regression。
+- Unified／Standalone parity。
+- Old／new Core-Gateway compatibility matrix。
+- Config defaults與 env fallback。
+- Platform schema conformance。
+
+測試層級：
+
+- Pure DTO／key／state-machine unit tests。
+- Mock Bot Connector、OAuth、OpenID metadata與 JWKS HTTP tests。
+- Gateway WebSocket protocol integration tests。
+- Unified in-process contract tests。
+- Trust-before-side-effect tests。
+- Capability negotiation tests。
+
+### 20.2 Live Microsoft 365 tenant matrix
+
+M0 release前需驗證：
+
+- Personal chat普通 send與 explicit quote。
+- Group chat普通 send與 mention。
+- Team channel root post。
+- Team channel reply to root／reply。
+- Bot send／update／delete own activity。
+- Empty或 malformed activity ID。
+- Token refresh與 key rotation。
+- Long-running turn超過 route最低存活時間。
+- `429 Retry-After`。
+- App uninstall／reinstall。
+- Webhook retry與 duplicate activity ID。
+- Manifest upgrade。
+
+Enterprise Epic另外驗證 consent、RSC revoke、history boundary與 Selected permission。
+
+### 20.3 Build verification
+
+依 repository 規範執行：
+
+```bash
+cargo fmt --all -- --check
+cargo check --workspace --all-features --all-targets
+cargo clippy --workspace -- -D warnings
+cargo test --workspace
+```
+
+Teams 開發迴圈可先跑：
+
+```bash
+cargo test -p openab-gateway adapters::teams
+```
+
+涉及 Helm 時另執行：
+
+```bash
+helm template test charts/openab
+helm template test charts/openab --set agents.kiro.enabled=false
+```
+
+截至 2026-08-06 的 unrelated baseline blockers：
+
+- `cargo fmt --all -- --check` 會回報 36 個既有 Rust 檔案需要重新格式化。
+- macOS 上原始 `cargo test --workspace` 會因 `resolve_exec_nonzero_exit` 硬編碼 `/bin/false` 而失敗；`/usr/bin/false` 存在。
+- 預設 `helm template test charts/openab` 會因預設 Kiro 啟用但沒有 `configToml` 而失敗。
+
+Teams PR 不得隱藏或誤歸因上述結果；合併前應修復 baseline，或依 [Review Contract](review-contract.md) 明確記錄 maintainer 核准的既有例外。每個 PR 仍須附上 frozen acceptance criteria。
+
+## 21. Source of truth 與 freshness
+
+Action-driving code sources：
+
+- `crates/openab-gateway/src/adapters/teams.rs`
+- `crates/openab-gateway/src/schema.rs`
+- `crates/openab-gateway/src/lib.rs`
+- `crates/openab-core/src/gateway.rs`
+- `crates/openab-core/src/adapter.rs`
+- `crates/openab-core/src/dispatch.rs`
+- `crates/openab-core/src/config.rs`
+- `src/unified_adapter.rs`
+- `src/main.rs`
+- `docs/platforms/schema/teams.toml`
+
+Microsoft protocol sources：
+
+- [Bot Framework REST Connector API](https://learn.microsoft.com/azure/bot-service/rest-api/bot-framework-rest-connector-api-reference?view=azure-bot-service-4.0)
+- [Bot Connector authentication](https://learn.microsoft.com/azure/bot-service/rest-api/bot-framework-rest-connector-authentication?view=azure-bot-service-4.0)
+- [Teams channel and group conversations](https://learn.microsoft.com/microsoftteams/platform/bots/how-to/conversations/channel-and-group-conversations)
+- [Update and delete bot messages](https://learn.microsoft.com/microsoftteams/platform/bots/how-to/update-and-delete-bot-messages)
+
+文件失效條件：
+
+- 上述程式檔、Gateway schema、Teams platform schema或相關 Microsoft API contract改變。
+- Unified／Standalone deployment topology改變。
+- Microsoft commercial cloud Bot Connector endpoint或 Teams app manifest能力改變。
+
+重新驗證程序：
+
+1. 將 `程式碼基準` 更新為檢視 commit。
+2. 重新跑第 20.3 節命令。
+3. 重新執行第 20.2 節受影響的 live tenant cases。
+4. 更新所有 `[UNVERIFIED]` 與重新驗證時新增的 assumption。
+5. 同步更新 Teams platform schema與 setup／enterprise文件。
+
+## 22. 第一個交付
+
+第一個 implementation batch：
+
+1. PR 0：protocol／capability foundation。
+2. PR 1A：fail-closed command dispatch。
+3. PR 1B：Bot Connector transport hardening。
+
+PR 0、PR 1A、PR 1B 可立即開始；PR 2 依賴 PR 0 的 protocol foundation。PR 3 可在 PR 2 後實作，但完成與上線前必須通過 D3 live-tenant reply-chain matrix。
