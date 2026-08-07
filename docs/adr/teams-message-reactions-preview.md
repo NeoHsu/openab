@@ -43,10 +43,12 @@ When disabled:
 - no route lookup, token request, or Connector write occurs;
 - Teams advertises `status_backend = none` to a negotiated Core.
 
-When enabled, Standalone and Unified advertise
-`status_backend = reactions`. The existing Core status lifecycle can then react
-to the authenticated inbound trigger message. Streaming remains disabled and
-reaction support does not enable any other Teams capability.
+When enabled, Standalone and Unified advertise `supports_reactions = true`.
+They select `status_backend = reactions` unless Core explicitly selects the PR 6
+processing-message backend. In that combined mode, reactions provide only the
+permanent queued receipts while the turn-local message provides transient
+progress. Streaming remains disabled and reaction support does not enable any
+other Teams capability.
 
 ### Bot Connector operations
 

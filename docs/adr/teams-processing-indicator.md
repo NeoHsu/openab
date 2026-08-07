@@ -1,6 +1,6 @@
 # ADR: Teams Processing-Message Indicator
 
-- **Status:** Accepted for implementation; live-tenant validation pending
+- **Status:** Accepted; implemented locally, live-tenant validation pending
 - **Date:** 2026-08-07
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 6
 - **Related:**
@@ -184,6 +184,29 @@ and Team channel reply environments. Verify visible create/update/terminal/
 delete ordering, a tool transition, error/timeout behavior, reaction-preview
 coexistence, and cleanup failure. Missing group/channel environments remain
 `SKIPPED`, never `PASS`.
+
+## Implementation evidence
+
+The local PR 6 stack adds default-off config/environment resolution, internal
+message-status capability selection, additive reaction-support negotiation, and
+a turn-local `StatusMessageController`. Standalone requires a valid hello with
+all real-ID send/edit/delete primitives; Unified applies the same Core-facing
+backend semantics. Processing messages terminate before final content and are
+deleted only after complete delivery. Reaction-preview receipts remain
+independent and permanent.
+
+Regression coverage includes config defaults and malformed values, capability
+fail-closed behavior before hello and with each missing primitive, old/new
+reaction-capability decoding, Unified backend isolation, one real status ID
+across thinking/tool/terminal/delete transitions, all terminal labels,
+ambiguous initial POST without fresh-send, failed duplicate PUT without blind
+retry, delete-after-terminal ordering, default-off side-effect freedom, and
+batched receipts with message progress anchored on the final event.
+
+Microsoft 365 live acceptance remains open. Personal must verify visible
+create/update/terminal/delete ordering and reaction-preview coexistence;
+groupChat and Team channel root/reply remain `SKIPPED` until environments
+exist.
 
 ## Consequences
 

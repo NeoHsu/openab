@@ -863,10 +863,12 @@ Across all three modes, every message in a dispatched batch gets an `emojis.queu
 for msg in &batch {
     let _ = adapter.add_reaction(&msg.trigger_msg, &reactions_config.emojis.queued).await;
 }
-// StatusReactionController still anchors on batch.last().trigger_msg as before
+// Transient progress still anchors on batch.last().trigger_msg as before
 ```
 
 Applies to all batches including `batch.len() == 1` — the loop runs once for a single-message batch, making the reaction path uniform and removing the need for a separate `set_queued()` call in `StatusReactionController` for the single-message case. The reactions are fire-and-forget (`let _ =`); failures are silently ignored, same as existing reaction calls throughout the codebase. The 👀 reactions are not removed after dispatch — they serve as permanent "received" markers.
+
+Reaction availability is independent from the selected transient progress backend. Adapters expose `supports_reactions`; when it is true and global reactions are enabled, the receipt loop still runs even if progress uses an assistant API or one turn-local processing message. Platforms without enabled native reactions cannot render the queued receipt, but must not emulate each receipt as a new status message.
 
 **Sequential, not parallel.** The loop applies reactions one at a time (`for ... await`), not concurrently via `join_all`. Both Discord and Slack append reactions in the order the API receives them; parallel `join_all` would race-order the appends and produce visually inconsistent reaction-list ordering across the batch (M3's reaction may land before M1's in the API's view). The serial latency cost is bounded — each `add_reaction` is one HTTP round-trip (≤200ms typical), and a full burst-cap-30 batch is ≤6s — small relative to the ACP turn duration this is gating against.
 
@@ -1045,8 +1047,9 @@ async fn consumer_loop(
 
 ## Notes
 
-- **Version:** 0.6
+- **Version:** 0.7
 - **Changelog:**
+  - 0.7 (2026-08-07): Clarified §6.7 for adapters whose permanent queued-receipt reactions coexist with a different transient progress backend. Additive `supports_reactions` now controls receipt availability independently from `status_backend`; one turn-local processing message still anchors only on the final event and never expands into one message per receipt.
   - 0.6 (2026-05-05): Round-4 corrections, two threads.
     - **Design contract change (matches `feature/turn-boundary-batching-v2` @ `e119abf`).** §2.5 SendError handling rewritten to match the post-`afd6fff` design — proactive `consumer.is_finished()` check at submit head + transparent retry once on `SendError`; ❌ + ⚠️ + `Err(ConsumerDead)` only if the retry also fails. Motivated by the first-message-after-idle race; one-attempt bound preserves the no-spin-loop property. §6.11 staging smoke matrix split into Path A (transparent retry happy path, `PANIC_ONCE`) and Path B (failing-retry surfaces error, `PANIC_ALWAYS`). §4.4 Phase 1 plan + test list updated to the new contract.
     - **Anchor audit (relative to declared base v0.8.2-beta.1 / `52052b8`).** Pre-existing drift fixed in `adapter.rs` references that had been wrong since the SHA pin was set in v0.2: `:131-152` → `:156-172` (content_blocks build), `:138-143` → `:158-162` (transcript prepend, 7 sites), `:148-152` → `:165-169` (image append), `:154-161` → `:173-180` (per-thread keying), `:181` → `:254` (`pool.with_connection` call site — was pointing at the wrong call), `:240` → `:260` (`session_prompt` invocation). All `acp/connection.rs` / `acp/pool.rs` / `discord.rs` / `slack.rs` anchors verified correct vs `52052b8`. Anchor-pinning preamble (line 9) expanded to also pin the implementation cross-check SHA so readers can distinguish "released-base anchor" from "design-validated-against" SHAs.

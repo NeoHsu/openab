@@ -3,7 +3,7 @@
 - **Status:** Accepted for M0
 - **Date:** 2026-08-06
 - **Decision owners:** OpenAB maintainers
-- **Related:** [Custom Gateway](custom-gateway.md), [Unified Binary](unified-binary.md), [Multi-Platform Adapters](multi-platform-adapters.md), [Teams–Discord parity requirements](../msteams-discord-parity-requirements.md), [Teams bot-owned message mutations](teams-owned-message-mutations.md), [Teams message reactions preview](teams-message-reactions-preview.md)
+- **Related:** [Custom Gateway](custom-gateway.md), [Unified Binary](unified-binary.md), [Multi-Platform Adapters](multi-platform-adapters.md), [Teams–Discord parity requirements](../msteams-discord-parity-requirements.md), [Teams bot-owned message mutations](teams-owned-message-mutations.md), [Teams message reactions preview](teams-message-reactions-preview.md), [Teams processing-message indicator](teams-processing-indicator.md)
 
 ## Context
 
@@ -44,6 +44,7 @@ struct AdapterCapabilities {
     edit_ack: bool,
     delete_ack: bool,
     supports_target_message_id: bool,
+    supports_reactions: bool,
     can_edit: bool,
     can_delete: bool,
     streaming_mode: StreamingMode,
@@ -56,7 +57,7 @@ struct AdapterCapabilities {
 Capability defaults fail closed:
 
 - no required ACK;
-- no additive command-target field support;
+- no additive command-target field or native reaction support;
 - no edit or delete support;
 - streaming disabled;
 - status side effects disabled;
@@ -91,6 +92,7 @@ A new Gateway responds:
       "edit_ack": true,
       "delete_ack": true,
       "supports_target_message_id": true,
+      "supports_reactions": false,
       "can_edit": true,
       "can_delete": true,
       "streaming_mode": "disabled",
@@ -151,7 +153,9 @@ Semantics:
 - Core waits only for an operation whose capability advertises the corresponding ACK;
 - Teams advertises `send_ack = true` only after its event-route send path emits a terminal structured response with a non-empty Bot Framework activity ID on delivery;
 - Teams advertises edit/delete ACK and `supports_target_message_id` only after bot-owned mutation enforcement emits a terminal response on every command path;
-- Teams advertises `status_backend = reactions` only under the explicit public-preview `reactions_enabled` opt-in; the default remains `none`;
+- Teams advertises `supports_reactions = true` and `status_backend = reactions` only under the explicit public-preview `reactions_enabled` opt-in; the default remains false/`none`;
+- `supports_reactions` is independent from the selected progress backend so permanent batch receipts can coexist with a processing message; new Core normalizes an old peer's `status_backend = reactions` to reaction support;
+- configured Teams processing messages are selected Core-side only after a valid hello advertises required send/edit/delete ACKs, additive command targets, and bot-owned edit/delete; no valid hello means no message status;
 - negotiated required ACK timeout defaults to 12 seconds and is configurable as `[gateway].gateway_ack_timeout_secs`;
 - configuration rejects zero, a budget at or above `pool.prompt_hard_timeout_secs`, and a Teams budget at or below the 10-second Connector timeout;
 - legacy response waits preserve their previous best-effort behavior.
@@ -191,7 +195,7 @@ Rejecting the second consumer would be a breaking change and is deferred.
 
 ### Positive
 
-- Teams no longer inherits Telegram streaming or status behavior in Unified mode; its reaction backend is advertised only by its own explicit opt-in.
+- Teams no longer inherits Telegram streaming or status behavior in Unified mode; reaction availability and processing-message selection each require their own explicit opt-in.
 - Core no longer needs write-path platform allowlists such as `EDIT_RESPONSE_PLATFORMS`.
 - New platform features can be introduced additively without forcing a lockstep Core/Gateway deployment.
 - Operators and Core can identify unsupported multi-consumer topology.
@@ -225,6 +229,7 @@ Automated verification must cover:
 - requested-platform filtering;
 - second-consumer unsupported topology and disconnect decrement;
 - Unified Teams isolation from Telegram streaming settings;
+- additive reaction-support decoding and processing-message fail-closed capability selection;
 - configurable 12-second ACK default.
 
 The D3 Teams channel-root/reply-chain semantics remain **externally unverified** until the Microsoft 365 live-tenant matrix in the parity requirements passes. This ADR does not waive that release gate.
