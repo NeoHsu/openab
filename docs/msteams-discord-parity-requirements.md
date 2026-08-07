@@ -404,12 +404,13 @@ Activity DTO 必須解析：
 - `channelData.channel.id`
 - `recipient.id`
 
-`[UNVERIFIED]` 在 live tenant 測試完成前，以下行為不得標記為已驗收：
+Live tenant 狀態：
 
-- Channel root post 的正常 bot response 是否只靠 conversation route 即進入 reply chain。
-- Channel reply 應使用 inbound `activity.id`、inbound `replyToId` 或不設定 `replyToId`。
-- Personal／groupChat 普通回答是否應顯示 quote UI。
-- Bot Connector collection POST 加 body `replyToId` 與 reply endpoint 的 Teams UX 是否相同。
+- `[VERIFIED 2026-08-07 — Personal]` 普通回答呈現 plain message；不顯示 quote UI。
+- `[VERIFIED 2026-08-07 — Personal]` collection POST 加 body `replyToId` 及官方 `ReplyToActivity` endpoint 皆回傳真實 activity ID 與 `Delivered`，但測試的 commercial tenant/client 皆不呈現 visual quote。
+- `[UNVERIFIED]` Channel root post 的正常 bot response 是否只靠 conversation route 即進入 reply chain。
+- `[UNVERIFIED]` Channel reply 應使用 inbound `activity.id`、inbound `replyToId` 或不設定 `replyToId`。
+- `[UNVERIFIED]` GroupChat 普通回答及 explicit quote 的呈現。
 
 保守規則：
 

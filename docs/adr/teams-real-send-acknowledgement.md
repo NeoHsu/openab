@@ -188,8 +188,8 @@ The following remain explicitly **unverified** until tested in Microsoft 365:
 
 - channel root normal-response placement;
 - channel reply-to-root and reply-to-reply placement;
-- whether personal and group-chat normal responses display any quote UI;
-- explicit quote presentation in personal, group, and channel scopes;
+- whether group-chat normal responses display any quote UI;
+- explicit quote presentation in group and channel scopes;
 - malformed/empty activity IDs returned by the live Connector;
 - long-running turns near the configured route TTL;
 - live `429 Retry-After` behavior.
@@ -205,8 +205,14 @@ On 2026-08-07, a commercial-public-cloud Personal chat test confirmed that
 real activity ID but rendered as a plain message with no quote UI. The agent
 output contained a valid route-scoped `[[reply_to:...]]` directive, and Gateway
 reported neither target fallback nor rejection. OpenAB therefore switched
-explicit quotes to the documented `ReplyToActivity` endpoint; that path still
-requires a follow-up live UI test before Personal quote presentation passes.
+explicit quotes to the documented `ReplyToActivity` endpoint.
+
+A follow-up test against that endpoint also returned `Delivered` with a real
+activity ID, with no target fallback, rejection, or unknown outcome. The same
+Personal client still rendered a plain message. For the tested commercial
+tenant/client, Personal normal responses and explicit bot replies therefore
+have no visual quote treatment; the explicit path remains useful as correct
+Bot Connector correlation and for the still-unverified group/channel scopes.
 
 ## Consequences
 
@@ -227,5 +233,7 @@ requires a follow-up live UI test before Personal quote presentation passes.
   even though a message may be visible to the user.
 - Normal channel-thread presentation remains dependent on live Teams behavior;
   mocks cannot close the D3 acceptance gate.
+- A successful Personal `ReplyToActivity` may render as a plain message with no
+  visual quote, even though transport correlation and acknowledgement succeed.
 - Required ACKs make Connector latency visible to new Core peers and consume
   the configured 12-second Gateway ACK budget.

@@ -150,7 +150,7 @@ pr = ""
 [[openab_features]]
 feature = "reply_quote"
 status = "partial"
-note = "`GatewayAdapter::send_message_with_reply` carries an explicit target in `quote_message_id`. Teams maps it to Bot Connector `replyToId` only when the activity is known in the same app/tenant/conversation ingress scope; an unknown target falls back to plain send. Personal/group/channel visual UX remains gated by the D3 Microsoft 365 live-tenant matrix."
+note = "`GatewayAdapter::send_message_with_reply` carries an explicit target in `quote_message_id`. When the activity is known in the same app/tenant/conversation ingress scope, Teams uses Bot Connector `ReplyToActivity` and also sets `replyToId`; an unknown target falls back to plain `SendToConversation`. A 2026-08-07 commercial Personal test returned `Delivered` through both collection+`replyToId` and `ReplyToActivity`, but neither rendered visual quote UI. Group/channel presentation remains D3 live-gated."
 source = [
   "crates/openab-core/src/gateway.rs#send_message_with_reply",
   "crates/openab-gateway/src/adapters/teams.rs#handle_reply",
@@ -296,7 +296,7 @@ source = "crates/openab-gateway/src/adapters/teams.rs#handle_reply"
 [[quirks]]
 date = "2026-08-08"
 title = "Reply correlation and explicit quote targets have separate identifiers"
-note = "`reply_to` remains the OpenAB origin event ID and is used only to find authenticated route state. Normal sends do not copy it into Bot Connector `replyToId`. An explicit `quote_message_id` is emitted as `replyToId` only when known in the same app/tenant/conversation scope; otherwise Teams receives a plain send. The resulting visual UX is still unverified in a live tenant."
+note = "`reply_to` remains the OpenAB origin event ID and is used only to find authenticated route state. Normal sends use `SendToConversation`. A known same-scope `quote_message_id` uses `ReplyToActivity` and body `replyToId`; otherwise Teams receives a plain send. A 2026-08-07 commercial Personal test verified successful correlation and real activity IDs but no visual quote UI through either endpoint; group/channel UX remains unverified."
 kind = "openab_decision"
 source = "docs/adr/teams-real-send-acknowledgement.md"
 
@@ -401,6 +401,6 @@ source = "crates/openab-gateway/src/adapters/teams.rs"
 [[quirks]]
 date = "2026-08-08"
 title = "Real send acknowledgement is implemented; reply-chain UX remains live-gated"
-note = "Teams resolves `reply_to` only as an `event_id` route index, returns the real outbound activity ID, and reports delivered/rejected/unknown outcomes in Standalone and Unified modes. Normal sends omit `replyToId`; explicit route-scoped quotes may set it. Channel root/reply, personal, and group-chat presentation still require the D3 live-tenant matrix, and inbound attachments/mentions remain future work."
+note = "Teams resolves `reply_to` only as an `event_id` route index, returns the real outbound activity ID, and reports delivered/rejected/unknown outcomes in Standalone and Unified modes. Normal sends use `SendToConversation`; explicit route-scoped quotes use `ReplyToActivity`. Personal transport is live-verified, but the tested client displayed no visual quote. Channel root/reply and group-chat presentation still require the D3 live-tenant matrix; inbound attachments/mentions remain future work."
 kind = "openab_decision"
 source = "docs/adr/teams-real-send-acknowledgement.md"
