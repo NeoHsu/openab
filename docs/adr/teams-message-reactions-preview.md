@@ -58,9 +58,11 @@ PUT    {serviceUrl}/v3/conversations/{conversationId}/activities/{activityId}/re
 DELETE {serviceUrl}/v3/conversations/{conversationId}/activities/{activityId}/reactions/{reactionType}
 ```
 
-All path values are appended as URL path segments. The existing same-origin
-redirect policy, timeout, bounded error body, token redaction, and commercial
-public-cloud endpoint policy apply unchanged.
+All path values are appended as URL path segments. Empty reaction writes send
+`Content-Length: 0`; live commercial Connector traffic returned `411 Length
+Required` when the PUT had neither content length nor chunked framing. The
+existing same-origin redirect policy, timeout, bounded error body, token
+redaction, and commercial public-cloud endpoint policy apply unchanged.
 
 Reaction writes share the idempotent PUT/DELETE outcome classifier. HTTP
 success is `Delivered`; explicit 3xx/4xx is `Rejected`; timeout, disconnect, or

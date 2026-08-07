@@ -307,6 +307,13 @@ const TEAMS_PUBLIC_SERVICE_HOST: &str = "smba.trafficmanager.net";
 const TEAMS_PUBLIC_OAUTH_HOST: &str = "login.microsoftonline.com";
 const TEAMS_PUBLIC_OPENID_HOST: &str = "login.botframework.com";
 
+#[derive(Clone, Copy)]
+enum ConnectorWriteBody<'a> {
+    Absent,
+    Empty,
+    Json(&'a serde_json::Value),
+}
+
 impl TeamsAdapter {
     pub fn new(config: TeamsConfig) -> Self {
         Self::with_client(config, build_http_client(TEAMS_REQUEST_TIMEOUT), false)
@@ -842,7 +849,7 @@ impl TeamsAdapter {
         &self,
         method: reqwest::Method,
         url: reqwest::Url,
-        body: Option<&serde_json::Value>,
+        body: ConnectorWriteBody<'_>,
         operation: &'static str,
     ) -> WriteOutcome {
         let token = match self.get_token().await {
@@ -862,9 +869,11 @@ impl TeamsAdapter {
                 .client
                 .request(method.clone(), url.clone())
                 .bearer_auth(&token);
-            if let Some(body) = body {
-                request = request.json(body);
-            }
+            request = match body {
+                ConnectorWriteBody::Absent => request,
+                ConnectorWriteBody::Empty => request.header(reqwest::header::CONTENT_LENGTH, "0"),
+                ConnectorWriteBody::Json(body) => request.json(body),
+            };
             let response = match request.send().await {
                 Ok(response) => response,
                 Err(error) => {
@@ -922,6 +931,7 @@ impl TeamsAdapter {
                 };
             }
         };
+        let body = body.map_or(ConnectorWriteBody::Absent, ConnectorWriteBody::Json);
         self.idempotent_connector_write_outcome(method, url, body, operation)
             .await
     }
@@ -998,7 +1008,7 @@ impl TeamsAdapter {
                 };
             }
         };
-        self.idempotent_connector_write_outcome(method, url, None, operation)
+        self.idempotent_connector_write_outcome(method, url, ConnectorWriteBody::Empty, operation)
             .await
     }
 
@@ -2073,7 +2083,7 @@ pub async fn handle_reply(reply: &GatewayReply, teams: &TeamsAdapter) -> WriteOu
 mod tests {
     use super::*;
     use wiremock::{
-        matchers::{body_json, method, path},
+        matchers::{body_json, header, method, path},
         Mock, MockServer, ResponseTemplate,
     };
 
@@ -3080,6 +3090,7 @@ mod tests {
             .and(path(
                 "/v3/conversations/conversation-1/activities/inbound-1/reactions/1f440_eyes",
             ))
+            .and(header("content-length", "0"))
             .respond_with(ResponseTemplate::new(204))
             .expect(1)
             .mount_as_scoped(&server)
@@ -3088,6 +3099,7 @@ mod tests {
             .and(path(
                 "/v3/conversations/conversation-1/activities/inbound-1/reactions/1f440_eyes",
             ))
+            .and(header("content-length", "0"))
             .respond_with(ResponseTemplate::new(204))
             .expect(1)
             .mount_as_scoped(&server)
@@ -3096,6 +3108,7 @@ mod tests {
             .and(path(
                 "/v3/conversations/conversation-1/activities/inbound-1/reactions/heart",
             ))
+            .and(header("content-length", "0"))
             .respond_with(ResponseTemplate::new(204))
             .expect(1)
             .mount_as_scoped(&server)
@@ -3106,6 +3119,7 @@ mod tests {
             .and(path(
                 "/v3/conversations/conversation-1/activities/inbound-1/reactions/think",
             ))
+            .and(header("content-length", "0"))
             .respond_with(move |_request: &wiremock::Request| {
                 if responder_attempts.fetch_add(1, Ordering::SeqCst) == 0 {
                     ResponseTemplate::new(429).insert_header("retry-after", "0")
