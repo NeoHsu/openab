@@ -3,7 +3,7 @@
 - **Status:** Accepted for M0
 - **Date:** 2026-08-06
 - **Decision owners:** OpenAB maintainers
-- **Related:** [Custom Gateway](custom-gateway.md), [Unified Binary](unified-binary.md), [Multi-Platform Adapters](multi-platform-adapters.md), [Teams–Discord parity requirements](../msteams-discord-parity-requirements.md), [Teams bot-owned message mutations](teams-owned-message-mutations.md)
+- **Related:** [Custom Gateway](custom-gateway.md), [Unified Binary](unified-binary.md), [Multi-Platform Adapters](multi-platform-adapters.md), [Teams–Discord parity requirements](../msteams-discord-parity-requirements.md), [Teams bot-owned message mutations](teams-owned-message-mutations.md), [Teams message reactions preview](teams-message-reactions-preview.md)
 
 ## Context
 
@@ -151,6 +151,7 @@ Semantics:
 - Core waits only for an operation whose capability advertises the corresponding ACK;
 - Teams advertises `send_ack = true` only after its event-route send path emits a terminal structured response with a non-empty Bot Framework activity ID on delivery;
 - Teams advertises edit/delete ACK and `supports_target_message_id` only after bot-owned mutation enforcement emits a terminal response on every command path;
+- Teams advertises `status_backend = reactions` only under the explicit public-preview `reactions_enabled` opt-in; the default remains `none`;
 - negotiated required ACK timeout defaults to 12 seconds and is configurable as `[gateway].gateway_ack_timeout_secs`;
 - configuration rejects zero, a budget at or above `pool.prompt_hard_timeout_secs`, and a Teams budget at or below the 10-second Connector timeout;
 - legacy response waits preserve their previous best-effort behavior.
@@ -190,7 +191,7 @@ Rejecting the second consumer would be a breaking change and is deferred.
 
 ### Positive
 
-- Teams no longer inherits Telegram streaming or status behavior in Unified mode.
+- Teams no longer inherits Telegram streaming or status behavior in Unified mode; its reaction backend is advertised only by its own explicit opt-in.
 - Core no longer needs write-path platform allowlists such as `EDIT_RESPONSE_PLATFORMS`.
 - New platform features can be introduced additively without forcing a lockstep Core/Gateway deployment.
 - Operators and Core can identify unsupported multi-consumer topology.

@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** Approved for M0 implementation — PR 0–PR 4 已有 implementation branches；PR 3／PR 4 完成與上線前仍須通過 Microsoft 365 live-tenant 驗收
+- **狀態：** Approved for M0 implementation — PR 0–PR 4 與 opt-in reaction preview 已有 implementation branches；PR 3／PR 4／reaction preview 完成與上線前仍須通過 Microsoft 365 live-tenant 驗收
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -18,6 +18,7 @@
 - [Teams ephemeral ingress route and duplicate suppression ADR](adr/teams-ephemeral-ingress-state.md)
 - [Teams real send acknowledgement and reply correlation ADR](adr/teams-real-send-acknowledgement.md)
 - [Teams bot-owned message mutations ADR](adr/teams-owned-message-mutations.md)
+- [Teams public-preview message reactions ADR](adr/teams-message-reactions-preview.md)
 - [Multi-platform adapters ADR](adr/multi-platform-adapters.md)
 - [Review Contract](review-contract.md)
 
@@ -524,7 +525,7 @@ streaming = false
 - `429` 依 `Retry-After` bounded retry。
 - Overflow chunks 依序送出，每一 chunk 都納入 delivery health。
 
-Native Teams reaction 或 typing indicator不屬於 M1 保證；導入前須另做 live-tenant spike並更新 capability schema。
+Opt-in native Teams reaction spike已有 automated implementation，但仍受 Microsoft public-preview live-tenant gate阻擋；它不取代預設關閉的 PR 6 processing-message設計。Inbound `messageReaction` 與 typing indicator仍不屬於 M1 保證。
 
 ## 12. Attachments
 
@@ -655,6 +656,7 @@ allow_group_chats = true
 
 # UX capability；預設維持停用
 processing_indicator = "off" # off | message
+reactions_enabled = false # opt-in Microsoft public preview
 streaming = false
 inbound_attachments = false
 
@@ -676,7 +678,7 @@ Graph／RSC capability 必須逐項明確啟用。
 
 Backward-compatible defaults：
 
-- Processing indicator、streaming、attachments 預設停用。
+- Processing indicator、reaction preview、streaming、attachments 預設停用。
 - Scope lists 皆空時維持 L2 open。
 - Personal／group chat 維持允許。
 - Legacy Standalone peer 未宣告 capability 時不強制 ACK。
@@ -703,7 +705,7 @@ Command table：
 | Command | M0 行為 |
 | --- | --- |
 | `None` | 普通 send |
-| `add_reaction`／`remove_reaction` | 明確 no-op；不得 send text |
+| `add_reaction`／`remove_reaction` | 預設 no-op；`reactions_enabled = true` 時只對已驗證同 scope activity呼叫 Bot Connector reaction API |
 | `edit_message` | 在 PR 4 前回 unsupported |
 | `delete_message` | 在 PR 4 前回 unsupported |
 | `create_topic` | 回 unsupported；不得模擬 Teams child thread |
@@ -747,6 +749,17 @@ Command table：
 - Operation-specific ACK／timeout／bounded `429` retry。
 - 同 conversation write serialization。
 - 決策與 compatibility matrix 見 [Teams bot-owned message mutations ADR](adr/teams-owned-message-mutations.md)。
+
+#### Opt-in reaction preview spike
+
+**Automated implementation complete；live Microsoft public-preview validation pending.**
+
+- `reactions_enabled = false` 維持 backward-compatible no-op default。
+- 使用既有 Bot Connector token與 authenticated `serviceUrl`；不新增 Graph／RSC permission。
+- PUT／DELETE `/reactions/{reactionType}`，含 Teams emoji-ID mapping、scope驗證、write serialization及 bounded `429` retry。
+- Standalone／Unified只在 opt-in 時 advertise `status_backend = reactions`。
+- Inbound `messageReaction` processing仍 deferred。
+- 決策與測試流程見 [Teams public-preview message reactions ADR](adr/teams-message-reactions-preview.md)。
 
 ### Milestone 1 — Discord-like daily UX
 
@@ -848,6 +861,7 @@ Command table：
 - Route missing／expired／evicted。
 - Cross-tenant／cross-conversation target rejection。
 - Bot-own edit／delete enforcement。
+- Opt-in reaction add／remove、emoji-ID mapping、scope rejection與 disabled no-op。
 - 4xx／5xx／429／timeout／disconnect。
 - OAuth／JWKS single-flight。
 - URL encoding與 SSRF regression。
@@ -874,6 +888,8 @@ M0 release前需驗證：
 - Team channel root post。
 - Team channel reply to root／reply。
 - Bot send／update／delete own activity。
+- Opt-in bot reaction add／remove於 personal、groupChat與channel inbound activity。
+- Reaction每秒兩次限制與 `429 Retry-After`。
 - Empty或 malformed activity ID。
 - Token refresh與 key rotation。
 - Long-running turn超過 route最低存活時間。
@@ -960,4 +976,4 @@ Microsoft protocol sources：
 2. PR 1A：fail-closed command dispatch。
 3. PR 1B：Bot Connector transport hardening。
 
-PR 0、PR 1A、PR 1B、PR 2、PR 3 與 PR 4 的 automated implementation 已建立 stacked branches。PR 3／PR 4 在完成與上線前仍必須通過 D3 reply-chain 與 send／update／delete live-tenant matrix；自動化 mock 與 protocol tests 不得取代此 gate。
+PR 0、PR 1A、PR 1B、PR 2、PR 3、PR 4 與 opt-in reaction preview 的 automated implementation 已建立 stacked branches。PR 3／PR 4／reaction preview 在完成與上線前仍必須通過 D3 reply-chain、send／update／delete及 reaction live-tenant matrix；自動化 mock 與 protocol tests 不得取代此 gate。

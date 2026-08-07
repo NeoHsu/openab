@@ -8,6 +8,7 @@
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
+  - [Teams public-preview message reactions](teams-message-reactions-preview.md)
 
 ## Context
 
@@ -44,7 +45,7 @@ For a negotiated peer that advertises support, Core sends command replies as:
 ```
 
 `reply_to` remains origin event correlation. `target_message_id` is the
-platform activity targeted by edit, delete, or a future reaction command.
+platform activity targeted by edit, delete, or an opt-in reaction command.
 Normal sends never interpret `reply_to` as a command target.
 
 Compatibility behavior is:
