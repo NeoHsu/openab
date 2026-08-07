@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4 與 opt-in reaction preview 已有 implementation branches；PR 5 typed scope／mention routing contract已接受並開始實作；PR 3／PR 4／reaction preview完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview及 PR 5 typed scope／mention routing已有本地 implementation branches；PR 3／PR 4／reaction preview／PR 5完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -784,6 +784,10 @@ Command table：
 - 只移除 recipient bot 自己的 mention。
 - Personal／groupChat／channel trigger matrix。
 - 新 Teams scope欄位未設定時保留既有 conversation-ID L2 fallback；明確設定後才使用 Team-or-channel typed allowlist。
+- `[IMPLEMENTED — automated]` Gateway在既有 JWT／tenant／service URL驗證後發布 additive `scope`、`recipient`及 mention entity；Core在 Standalone／Unified共用 typed L2 → L3 identity ordering，且 session／send仍使用 conversation ID。
+- `[IMPLEMENTED — automated]` Personal免 mention；groupChat與 channel root／reply只接受 `mentioned.id == recipient.id`的 structured entity。Plain-text lookalike不觸發，只移除 recipient bot entity文字，其他 mention／空白保留，cleanup後 slash command仍可辨識。
+- `[IMPLEMENTED — automated]` config、`TEAMS_*` fallback、Team-or-channel語意、Personal／groupChat switches、old/new wire decode、malformed scope fail-closed及 legacy conversation fallback已有 regression coverage。
+- `[LIVE PENDING]` Personal、groupChat、Team channel root／reply仍須以新 PR 5 images驗證；目前缺 group／channel環境的案例維持 `SKIPPED`，不得列為 PASS。
 - 決策、rolling compatibility與 acceptance criteria見 [Teams typed scope and mention routing ADR](adr/teams-typed-scope-and-mention-routing.md)。
 
 #### PR 6 — Processing indicator

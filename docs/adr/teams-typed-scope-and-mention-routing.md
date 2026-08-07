@@ -1,6 +1,6 @@
 # ADR: Teams Typed Scope and Mention Routing
 
-- **Status:** Accepted for PR 5 implementation
+- **Status:** Accepted; implemented locally, live-tenant validation pending
 - **Date:** 2026-08-07
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 5
 - **Related:**
@@ -174,6 +174,12 @@ Automated tests must cover:
 Live Microsoft 365 acceptance still requires Personal, groupChat, Team channel
 root, and Team channel reply environments. A missing group/channel environment
 is `SKIPPED`, never `PASS`.
+
+## Implementation evidence
+
+The local PR 5 stack now includes additive Gateway/Core wire decoding, authenticated scope derivation, structured recipient mention gating and cleanup, typed Team-or-channel policy with Personal/group-chat switches, L3 ordering, receiver identity propagation, and the logged legacy conversation-ID fallback. Regression tests cover old/new decode, malformed scope, Personal/groupChat/channel trigger behavior, pure-text spoofing, reply and duplicate mentions, exact recipient-only removal, slash-command cleanup, config/environment resolution, and Standalone/Unified use of the same Core helpers.
+
+Microsoft 365 live acceptance remains open. Personal, groupChat, Team channel root, and Team channel reply must be tested with PR 5 images; unavailable group/channel surfaces remain `SKIPPED`, not `PASS`.
 
 ## Consequences
 
