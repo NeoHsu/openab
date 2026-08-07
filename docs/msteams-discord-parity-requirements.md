@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** Approved for M0 implementation — PR 0–PR 4 與 opt-in reaction preview 已有 implementation branches；PR 3／PR 4／reaction preview 完成與上線前仍須通過 Microsoft 365 live-tenant 驗收
+- **狀態：** PR 0–PR 4 與 opt-in reaction preview 已有 implementation branches；PR 5 typed scope／mention routing contract已接受並開始實作；PR 3／PR 4／reaction preview完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -19,6 +19,7 @@
 - [Teams real send acknowledgement and reply correlation ADR](adr/teams-real-send-acknowledgement.md)
 - [Teams bot-owned message mutations ADR](adr/teams-owned-message-mutations.md)
 - [Teams public-preview message reactions ADR](adr/teams-message-reactions-preview.md)
+- [Teams typed scope and mention routing ADR](adr/teams-typed-scope-and-mention-routing.md)
 - [Multi-platform adapters ADR](adr/multi-platform-adapters.md)
 - [Review Contract](review-contract.md)
 
@@ -782,6 +783,8 @@ Command table：
 - `recipient.id` 與 mention entities。
 - 只移除 recipient bot 自己的 mention。
 - Personal／groupChat／channel trigger matrix。
+- 新 Teams scope欄位未設定時保留既有 conversation-ID L2 fallback；明確設定後才使用 Team-or-channel typed allowlist。
+- 決策、rolling compatibility與 acceptance criteria見 [Teams typed scope and mention routing ADR](adr/teams-typed-scope-and-mention-routing.md)。
 
 #### PR 6 — Processing indicator
 
