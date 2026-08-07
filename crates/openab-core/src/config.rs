@@ -1418,15 +1418,12 @@ impl TeamsConfig {
         };
         let bool_with_default = |cfg: Option<bool>, env: &str, default: bool| {
             cfg.or_else(|| {
-                std::env::var(env).ok().and_then(|value| {
-                    if value == "1" || value.eq_ignore_ascii_case("true") {
-                        Some(true)
-                    } else if value == "0" || value.eq_ignore_ascii_case("false") {
-                        Some(false)
-                    } else {
-                        None
-                    }
-                })
+                // These booleans admit conversation surfaces. An explicitly
+                // present but malformed value must resolve false rather than
+                // use the permissive backward-compatible default.
+                std::env::var(env)
+                    .ok()
+                    .map(|value| value == "1" || value.eq_ignore_ascii_case("true"))
             })
             .unwrap_or(default)
         };
@@ -3250,6 +3247,12 @@ allowed_users = ["U1234567890abcdef0123456789abcdef"]
         assert_eq!(r.allowed_channels, vec!["env-channel"]);
         assert!(!r.allow_personal);
         assert!(!r.allow_group_chats);
+        assert!(r.scope_policy_configured);
+
+        // --- malformed allow switch fails closed ---
+        std::env::set_var("TEAMS_ALLOW_PERSONAL", "not-a-boolean");
+        let r = TeamsConfig::default().resolve();
+        assert!(!r.allow_personal);
         assert!(r.scope_policy_configured);
 
         // --- trust_config() view ---
