@@ -902,6 +902,11 @@ impl TeamsAdapter {
                 {
                     let delay = Duration::from_millis(*delay_ms);
                     if code == "rate_limited" && delay <= TEAMS_MUTATION_RETRY_MAX_DELAY {
+                        warn!(
+                            operation,
+                            retry_after_ms = *delay_ms,
+                            "teams: retrying rate-limited Connector write once"
+                        );
                         retried_rate_limit = true;
                         tokio::time::sleep(delay).await;
                         continue;
