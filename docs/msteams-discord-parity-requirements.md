@@ -20,6 +20,7 @@
 - [Teams bot-owned message mutations ADR](adr/teams-owned-message-mutations.md)
 - [Teams public-preview message reactions ADR](adr/teams-message-reactions-preview.md)
 - [Teams typed scope and mention routing ADR](adr/teams-typed-scope-and-mention-routing.md)
+- [Teams processing-message indicator ADR](adr/teams-processing-indicator.md)
 - [Multi-platform adapters ADR](adr/multi-platform-adapters.md)
 - [Review Contract](review-contract.md)
 
@@ -798,6 +799,11 @@ Command table：
 - 每 turn 一則 status。
 - Batched／timeout／error lifecycle。
 - 預設 off。
+- `[CONTRACT ACCEPTED]` `[teams].processing_indicator = "off" | "message"`；`TEAMS_PROCESSING_INDICATOR` malformed時fail closed為`off`。
+- Message backend只重用已協商的real send ACK與bot-owned edit／delete；能力缺失或有效hello前不得optimistic啟用。
+- 每個turn最多一個status activity；batched turn以最後一則event的authenticated origin為anchor。Terminal PUT必須先於final content，完整delivery後才DELETE；失敗不得fresh-send或blind retry。
+- Reaction availability與progress backend分離；reaction preview同時啟用時，每個batch event永久保留queued receipt，只有最後一則使用processing message。
+- 決策、failure boundaries與acceptance criteria見 [Teams processing-message indicator ADR](adr/teams-processing-indicator.md)。
 
 #### PR 7 — Progressive response
 
