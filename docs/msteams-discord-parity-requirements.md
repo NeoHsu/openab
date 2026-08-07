@@ -756,12 +756,15 @@ Command table：
 
 #### Opt-in reaction preview spike
 
-**Automated implementation complete；live Microsoft public-preview validation pending.**
+**Automated implementation complete；Personal subset已驗證，完整 Microsoft public-preview matrix仍待完成。**
 
 - `reactions_enabled = false` 維持 backward-compatible no-op default。
 - 使用既有 Bot Connector token與 authenticated `serviceUrl`；不新增 Graph／RSC permission。
 - PUT／DELETE `/reactions/{reactionType}`，含 Teams emoji-ID mapping、scope驗證、write serialization及 bounded `429` retry。
 - Standalone／Unified只在 opt-in 時 advertise `status_backend = reactions`。
+- `[VERIFIED 2026-08-07 — Personal]` inbound add／remove皆為 `Delivered`且可見；完整 lifecycle保留 queued `👀`、移除暫態 `🤔`，並以 `🆗`加 mood reaction完成。
+- `[VERIFIED 2026-08-07 — Personal]` delivered delete後對 bot-owned target加 reaction會在 transport前回 `Rejected / reaction_target_not_known`；Gateway實際 restart後對舊 origin／inbound target會回 `Rejected / target_origin_not_found`且 UI未重現 reaction。
+- Group chat／channel、route TTL、cross-scope、error mapping及 live `429 Retry-After`仍待驗證。
 - Inbound `messageReaction` processing仍 deferred。
 - 決策與測試流程見 [Teams public-preview message reactions ADR](adr/teams-message-reactions-preview.md)。
 
@@ -892,7 +895,7 @@ M0 release前需驗證：
 - Team channel root post。
 - Team channel reply to root／reply。
 - Bot send／update／delete own activity（Personal已驗證；groupChat／channel仍待環境）。
-- Opt-in bot reaction add／remove於 personal、groupChat與channel inbound activity。
+- Opt-in bot reaction add／remove於 personal、groupChat與channel inbound activity（Personal已驗證；groupChat／channel仍待環境）。
 - Reaction每秒兩次限制與 `429 Retry-After`。
 - Empty或 malformed activity ID。
 - Token refresh與 key rotation。

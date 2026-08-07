@@ -111,15 +111,33 @@ Enable the setting, restart both peers, and verify personal, group-chat, and
 channel-mention turns. The inbound user message should receive status reactions
 and Gateway logs should include `gateway → teams reaction`.
 
-The matrix must record:
+Verified on 2026-08-07 in a commercial-cloud Personal chat:
 
-- add and remove against an inbound user activity in each supported scope;
-- at least the default eyes, thinking, done, and error mappings;
-- replacement ordering during thinking/tool/final transitions;
+- the tested tenant exposed the public-preview Connector reaction operations;
+- add and remove against an authenticated inbound activity both returned
+  `Delivered` and were visible in the Teams client;
+- the normal status lifecycle retained the queued `👀` receipt, removed the
+  temporary `🤔`, and completed with `🆗` plus a mood reaction;
+- a reaction against a bot-owned activity after its delivered delete failed
+  closed as `Rejected / reaction_target_not_known`, without entering Connector
+  reaction transport;
+- after an actual Gateway process restart, a reaction carrying the old origin
+  and inbound activity failed closed as `Rejected / target_origin_not_found`
+  and did not reappear in the client;
+- the probes remained the only WebSocket consumer and produced no `Unknown`
+  outcomes.
+
+This evidence closes only the tested Personal lifecycle and rejection cases.
+The matrix must still record:
+
+- add and remove against inbound group-chat and channel activities;
+- the default error mapping and any mappings not exercised by the Personal
+  lifecycle;
+- replacement ordering during tool transitions;
 - the documented two-reactions-per-second throttle and live
   `429 Retry-After` behavior;
-- stale/deleted activity rejection;
-- route expiry, restart, and cross-tenant/cross-conversation rejection;
+- stale/deleted rejection in the unavailable scopes;
+- route expiry and cross-tenant/cross-conversation rejection;
 - behavior when the tenant has not received the public-preview rollout.
 
 Automated mocks prove local routing and transport behavior but cannot close the
