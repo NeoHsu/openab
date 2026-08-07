@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview及 PR 5 typed scope／mention routing已有本地 implementation branches；PR 3／PR 4／reaction preview／PR 5完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview及 PR 5 typed scope／mention routing已有本地 implementation branches；PR 5 Personal與rolling compatibility子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -787,7 +787,9 @@ Command table：
 - `[IMPLEMENTED — automated]` Gateway在既有 JWT／tenant／service URL驗證後發布 additive `scope`、`recipient`及 mention entity；Core在 Standalone／Unified共用 typed L2 → L3 identity ordering，且 session／send仍使用 conversation ID。
 - `[IMPLEMENTED — automated]` Personal免 mention；groupChat與 channel root／reply只接受 `mentioned.id == recipient.id`的 structured entity。Plain-text lookalike不觸發，只移除 recipient bot entity文字，其他 mention／空白保留，cleanup後 slash command仍可辨識。
 - `[IMPLEMENTED — automated]` config、`TEAMS_*` fallback、Team-or-channel語意、Personal／groupChat switches、old/new wire decode、malformed scope fail-closed及 legacy conversation fallback已有 regression coverage。
-- `[LIVE PENDING]` Personal、groupChat、Team channel root／reply仍須以新 PR 5 images驗證；目前缺 group／channel環境的案例維持 `SKIPPED`，不得列為 PASS。
+- `[VERIFIED 2026-08-07 — Personal／rolling]` `cf0fe4a`的new Gateway → old Core、new Gateway → new Core及old Gateway → new Core皆以單一Personal訊息完成驗證；最後兩條分別觀察到typed event無fallback及old-wire missing-scope fallback，且每次維持`active_consumers=1`。
+- `[VERIFIED 2026-08-07 — L2 → L3]` 只設定typed scope而未配置Teams身份時，Core fail closed並回request-access echo；加入authenticated sender至`[teams].allowed_users`後，mention-free Personal訊息得到指定agent回覆，無scope／identity deny、invalid event或delivery failure。
+- `[SKIPPED 2026-08-07]` groupChat、Team channel root／reply缺少可用環境，仍不得列為PASS；structured mention與Team-or-channel allowlist的live矩陣保持open。
 - 決策、rolling compatibility與 acceptance criteria見 [Teams typed scope and mention routing ADR](adr/teams-typed-scope-and-mention-routing.md)。
 
 #### PR 6 — Processing indicator

@@ -1,6 +1,6 @@
 # ADR: Teams Typed Scope and Mention Routing
 
-- **Status:** Accepted; implemented locally, live-tenant validation pending
+- **Status:** Accepted; Personal and rolling compatibility live-validated, group/channel validation pending
 - **Date:** 2026-08-07
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 5
 - **Related:**
@@ -171,15 +171,32 @@ Automated tests must cover:
 - Standalone and Unified use of the same helpers;
 - config, environment fallback, Helm, and platform-schema conformance.
 
-Live Microsoft 365 acceptance still requires Personal, groupChat, Team channel
-root, and Team channel reply environments. A missing group/channel environment
-is `SKIPPED`, never `PASS`.
+The 2026-08-07 Microsoft 365 Personal and rolling-upgrade subset passed with
+the `cf0fe4a` images:
+
+- new Gateway → old Core accepted one Personal activity and returned one normal
+  agent response;
+- new Gateway → new Core, with `allow_personal = true` and the authenticated
+  sender in `allowed_users`, accepted a mention-free Personal activity through
+  typed scope without a missing-scope fallback, scope deny, identity deny, or
+  delivery failure;
+- a scope-only `[teams]` configuration correctly failed closed at L3 and
+  returned the request-access echo until the sender was explicitly admitted;
+- old Gateway → new Core logged one missing-scope compatibility fallback,
+  accepted the same admitted identity, and returned the requested agent
+  response; and
+- every transition preserved one active WebSocket consumer and recreated only
+  the service under test.
+
+GroupChat, Team channel root, and Team channel reply environments remain
+unavailable. Those cases are `SKIPPED`, never `PASS`, and still gate complete
+PR 5 live acceptance.
 
 ## Implementation evidence
 
 The local PR 5 stack now includes additive Gateway/Core wire decoding, authenticated scope derivation, structured recipient mention gating and cleanup, typed Team-or-channel policy with Personal/group-chat switches, L3 ordering, receiver identity propagation, and the logged legacy conversation-ID fallback. Regression tests cover old/new decode, malformed scope, Personal/groupChat/channel trigger behavior, pure-text spoofing, reply and duplicate mentions, exact recipient-only removal, slash-command cleanup, config/environment resolution, and Standalone/Unified use of the same Core helpers.
 
-Microsoft 365 live acceptance remains open. Personal, groupChat, Team channel root, and Team channel reply must be tested with PR 5 images; unavailable group/channel surfaces remain `SKIPPED`, not `PASS`.
+Microsoft 365 Personal and rolling compatibility are live-validated as described above. GroupChat, Team channel root, and Team channel reply remain `SKIPPED` for lack of an environment, so complete PR 5 live acceptance remains open.
 
 ## Consequences
 
