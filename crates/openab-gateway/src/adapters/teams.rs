@@ -664,7 +664,11 @@ impl TeamsAdapter {
         text: &str,
         reply_to_id: Option<&str>,
     ) -> WriteOutcome {
-        let url = match self.connector_url(service_url, conversation_id, None) {
+        // Bot Connector distinguishes a plain conversation send from a reply
+        // by endpoint. A route-scoped quote must use ReplyToActivity; setting
+        // only Activity.replyToId on SendToConversation is not sufficient for
+        // Teams clients to render the reply relationship.
+        let url = match self.connector_url(service_url, conversation_id, reply_to_id) {
             Ok(url) => url,
             Err(error) => {
                 return WriteOutcome::Rejected {
@@ -2529,7 +2533,9 @@ mod tests {
             .mount_as_scoped(&server)
             .await;
         let _quoted = Mock::given(method("POST"))
-            .and(path("/v3/conversations/conversation-1/activities"))
+            .and(path(
+                "/v3/conversations/conversation-1/activities/inbound-1",
+            ))
             .and(body_json(serde_json::json!({
                 "type": "message",
                 "from": { "id": "test-app" },

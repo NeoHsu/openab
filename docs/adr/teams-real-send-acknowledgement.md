@@ -55,12 +55,23 @@ agent.
 ### Normal send and explicit quote
 
 Normal responses do not infer a Bot Connector `replyToId` from `event_id` or
-from the triggering inbound activity. They POST to the routed conversation
-without a quote target while D3 presentation remains unverified.
+from the triggering inbound activity. They use the Bot Connector
+`SendToConversation` endpoint:
+
+```text
+POST {serviceUrl}/v3/conversations/{conversationId}/activities
+```
 
 Only `GatewayReply.quote_message_id` expresses an explicit quote request. The
-adapter maps it to Bot Connector `replyToId` only when the target is known in
-the same app, tenant, and conversation scope. Known targets include:
+adapter uses the Bot Connector `ReplyToActivity` endpoint and also carries the
+target as `Activity.replyToId`, but only when the target is known in the same
+app, tenant, and conversation scope:
+
+```text
+POST {serviceUrl}/v3/conversations/{conversationId}/activities/{activityId}
+```
+
+Known targets include:
 
 - the current authenticated inbound activity;
 - its authenticated `replyToId` reply-chain root;
@@ -68,7 +79,10 @@ the same app, tenant, and conversation scope. Known targets include:
 
 An empty or unknown target falls back to a plain send. It is never looked up in
 another tenant or conversation and never causes `event_id` to reach a Bot
-Connector activity URL or body field.
+Connector activity URL or body field. This endpoint distinction follows
+Microsoft's [Bot Connector API reference](https://learn.microsoft.com/en-us/azure/bot-service/rest-api/bot-framework-rest-connector-api-reference?view=azure-bot-service-4.0#reply-to-activity),
+which directs replies to a specific activity through `ReplyToActivity` rather
+than `SendToConversation`.
 
 ### Structured send outcomes
 
@@ -173,7 +187,6 @@ The following remain explicitly **unverified** until tested in Microsoft 365:
 - channel reply-to-root and reply-to-reply placement;
 - whether personal and group-chat normal responses display any quote UI;
 - explicit quote presentation in personal, group, and channel scopes;
-- collection POST plus `replyToId` versus a dedicated reply endpoint;
 - malformed/empty activity IDs returned by the live Connector;
 - long-running turns near the configured route TTL;
 - live `429 Retry-After` behavior.
@@ -181,6 +194,16 @@ The following remain explicitly **unverified** until tested in Microsoft 365:
 PR 3 must not be described as shippable or D3-complete until that matrix is
 recorded. The conservative automated behavior is plain normal send and
 route-scoped explicit quote only.
+
+### Live evidence
+
+On 2026-08-07, a commercial-public-cloud Personal chat test confirmed that
+`SendToConversation` with only a body `replyToId` returned `Delivered` with a
+real activity ID but rendered as a plain message with no quote UI. The agent
+output contained a valid route-scoped `[[reply_to:...]]` directive, and Gateway
+reported neither target fallback nor rejection. OpenAB therefore switched
+explicit quotes to the documented `ReplyToActivity` endpoint; that path still
+requires a follow-up live UI test before Personal quote presentation passes.
 
 ## Consequences
 
