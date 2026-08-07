@@ -357,6 +357,8 @@ Vacant → Publishing → Accepted
 - Publish failure 不得留下 accepted tombstone。
 - Dedupe cache 必須 bounded。
 - M0 dedupe window 預設為 10 分鐘並保持可設定；live retry 測試若提供新證據，須經 review 後明確調整。
+- `[VERIFIED 2026-08-07 — Personal]` `active_consumers=0`時單一 webhook進入 no-consumer 503路徑；唯一 probe隨後連線，Bot Framework在沒有第二則使用者訊息的情況下重送，Gateway接受並只發布一個 event，route-scoped reaction亦為 `Delivered`。
+- 此 live evidence只關閉 failed-publish rollback與實際 Microsoft retry；post-accept／concurrent duplicate、crash replay及 durable delivery不得由此推論。
 
 ### 8.4 Message ownership
 
@@ -728,6 +730,7 @@ Command table：
 - Bounded TTL／capacity。
 - No-consumer `503`。
 - Duplicate／concurrency tests。
+- `[VERIFIED 2026-08-07 — Personal]` 首次 no-consumer 503後，Microsoft重送同一 user activity並由唯一 consumer接受一次；無第二則 user message，cleanup無殘留。
 
 #### PR 3 — Real send／reply acknowledgement
 
@@ -904,7 +907,7 @@ M0 release前需驗證：
 - Long-running turn超過 route最低存活時間。
 - `429 Retry-After`。
 - App uninstall／reinstall。
-- Webhook retry與 duplicate activity ID。
+- Webhook retry與 duplicate activity ID（Personal no-consumer 503 retry已驗證；post-accept duplicate仍待 live evidence）。
 - Manifest upgrade。
 
 Enterprise Epic另外驗證 consent、RSC revoke、history boundary與 Selected permission。

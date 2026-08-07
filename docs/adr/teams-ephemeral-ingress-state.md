@@ -137,6 +137,26 @@ No Gateway wire field is removed or made mandatory. Unified and Standalone use
 the same adapter state machine. Existing configuration remains valid through
 the documented defaults.
 
+## Live-tenant evidence
+
+Verified on 2026-08-07 in a commercial-cloud Personal chat:
+
+- with Core stopped and no WebSocket consumer, one authenticated message
+  reached the no-consumer path and produced one retryable HTTP 503 warning;
+- after the first 503, a single probe connected and Bot Framework retried the
+  same user activity without a second user message;
+- the retried activity was accepted and published to the probe exactly once;
+- a route-scoped `✅` reaction returned `Delivered`, proving that the successful
+  retry committed usable ingress state, and cleanup removed the reaction;
+- the probe remained the only consumer and normal Core connectivity was
+  restored afterward.
+
+This confirms failed-publication rollback plus a real Microsoft retry in the
+tested Personal scope. It does not independently prove a post-accept duplicate,
+concurrent duplicate arbitration, crash replay, or durable delivery; those
+claims remain limited to automated state-machine coverage or explicit
+exclusions above.
+
 ## Consequences
 
 - Duplicate suppression does not survive restart and does not span replicas.
