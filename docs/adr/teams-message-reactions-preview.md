@@ -67,8 +67,10 @@ redaction, and commercial public-cloud endpoint policy apply unchanged.
 Reaction writes share the idempotent PUT/DELETE outcome classifier. HTTP
 success is `Delivered`; explicit 3xx/4xx is `Rejected`; timeout, disconnect, or
 5xx is `Unknown`. An explicit `429` with `Retry-After` no greater than one
-second receives at most one internal retry. There is no POST/fresh-send
-fallback.
+second receives at most one internal retry. A bounded retry emits a warning
+containing only the static operation name and `retry_after_ms`; it does not log
+the Connector URL, conversation, activity ID, or token. There is no
+POST/fresh-send fallback.
 
 ### Scope and target trust
 
@@ -118,6 +120,8 @@ Verified on 2026-08-07 in a commercial-cloud Personal chat:
   `Delivered` and were visible in the Teams client;
 - the normal status lifecycle retained the queued `👀` receipt, removed the
   temporary `🤔`, and completed with `🆗` plus a mood reaction;
+- the `❌` error mapping returned `Delivered`, was visible, and was removed
+  without residue;
 - a reaction against a bot-owned activity after its delivered delete failed
   closed as `Rejected / reaction_target_not_known`, without entering Connector
   reaction transport;
@@ -130,12 +134,17 @@ Verified on 2026-08-07 in a commercial-cloud Personal chat:
 - the probes remained the only WebSocket consumer and produced no `Unknown`
   outcomes.
 
+A separately capped three-write burst returned three `Delivered` outcomes and
+emitted no bounded-retry warning, so the tested tenant did not return `429` in
+that run. Cleanup removed all test reactions. This is `NOT OBSERVED`, not a
+`429 Retry-After` pass; the probe was not escalated beyond three writes.
+
 This evidence closes only the tested Personal lifecycle and rejection cases.
 The matrix must still record:
 
 - add and remove against inbound group-chat and channel activities;
-- the default error mapping and any mappings not exercised by the Personal
-  lifecycle;
+- mappings not exercised by the Personal lifecycle, including tool
+  transitions;
 - replacement ordering during tool transitions;
 - the documented two-reactions-per-second throttle and live
   `429 Retry-After` behavior;
