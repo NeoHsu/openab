@@ -764,7 +764,8 @@ Command table：
 - Standalone／Unified只在 opt-in 時 advertise `status_backend = reactions`。
 - `[VERIFIED 2026-08-07 — Personal]` inbound add／remove皆為 `Delivered`且可見；完整 lifecycle保留 queued `👀`、移除暫態 `🤔`，並以 `🆗`加 mood reaction完成。
 - `[VERIFIED 2026-08-07 — Personal]` delivered delete後對 bot-owned target加 reaction會在 transport前回 `Rejected / reaction_target_not_known`；Gateway實際 restart後對舊 origin／inbound target會回 `Rejected / target_origin_not_found`且 UI未重現 reaction。
-- Group chat／channel、route TTL、cross-scope、error mapping及 live `429 Retry-After`仍待驗證。
+- `[VERIFIED 2026-08-07 — Personal]` 暫時以5秒 route TTL驗證 expiry：過期前 add／remove成功，過期後 add回 `Rejected / target_origin_not_found`且無殘留；測試後原 compose依 checksum完整還原。
+- Group chat／channel、cross-scope、error mapping及 live `429 Retry-After`仍待驗證；預設TTL附近的 long-running turn仍是獨立案例。
 - Inbound `messageReaction` processing仍 deferred。
 - 決策與測試流程見 [Teams public-preview message reactions ADR](adr/teams-message-reactions-preview.md)。
 

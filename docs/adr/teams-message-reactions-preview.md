@@ -124,6 +124,9 @@ Verified on 2026-08-07 in a commercial-cloud Personal chat:
 - after an actual Gateway process restart, a reaction carrying the old origin
   and inbound activity failed closed as `Rejected / target_origin_not_found`
   and did not reappear in the client;
+- with a temporary five-second route TTL, add/remove succeeded before expiry and
+  a later add failed closed as `Rejected / target_origin_not_found`; the
+  original deployment configuration was restored byte-for-byte afterward;
 - the probes remained the only WebSocket consumer and produced no `Unknown`
   outcomes.
 
@@ -137,7 +140,7 @@ The matrix must still record:
 - the documented two-reactions-per-second throttle and live
   `429 Retry-After` behavior;
 - stale/deleted rejection in the unavailable scopes;
-- route expiry and cross-tenant/cross-conversation rejection;
+- cross-tenant/cross-conversation rejection;
 - behavior when the tenant has not received the public-preview rollout.
 
 Automated mocks prove local routing and transport behavior but cannot close the
