@@ -208,11 +208,27 @@ a queued edit from running after a preceding delete removed ownership.
 Automated mocks and WebSocket tests cover URL construction, ownership,
 structured outcomes, retry bounds, ordering locks, and rolling compatibility.
 Before the Teams M0 stack is described as shippable, the Microsoft 365 matrix
-must still confirm:
+must still confirm the unverified scopes and failure modes below.
 
-- update of a bot-owned personal, group-chat, and channel activity;
-- delete of a bot-owned activity in each supported scope;
-- rejection behavior for malformed, stale, or externally deleted IDs;
+Verified on 2026-08-07 in a commercial-cloud Personal chat:
+
+- a send returned `Delivered` with a non-empty activity ID;
+- updating that bot-owned activity returned `Delivered` and changed the same
+  Teams message in place;
+- deleting it returned `Delivered` and removed it from the Teams client;
+- an edit after the delivered delete failed closed as `Rejected /
+  message_not_owned`, without entering Connector mutation transport;
+- after an actual Gateway process restart, a command carrying the old origin
+  and target failed closed as `Rejected / target_origin_not_found`;
+- the probe remained the only WebSocket consumer, produced no `Unknown`
+  outcomes, and restored the normal Core consumer after completion.
+
+This evidence closes only the Personal happy path and the two listed
+process-local rejection cases. The matrix must still confirm:
+
+- update and delete of bot-owned group-chat and channel activities;
+- rejection behavior for malformed or externally deleted IDs, plus route TTL
+  and capacity eviction;
 - live `429 Retry-After` behavior;
 - channel reply-chain presentation after update;
 - send/update/delete behavior across app uninstall and reinstall.

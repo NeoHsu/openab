@@ -749,6 +749,9 @@ Command table：
 - PUT／DELETE Bot Connector API。
 - Operation-specific ACK／timeout／bounded `429` retry。
 - 同 conversation write serialization。
+- `[VERIFIED 2026-08-07 — Personal]` 真實 outbound activity ID可被原地 edit並從 Teams UI delete；兩者皆回 `Delivered`。
+- `[VERIFIED 2026-08-07 — Personal]` delivered delete後重用 target會在 Connector transport前回 `Rejected / message_not_owned`；Gateway實際 restart後重用舊 origin／target會回 `Rejected / target_origin_not_found`。
+- Group chat／channel mutation、malformed／externally deleted ID、live `429`及 uninstall／reinstall仍未驗證；Personal PASS不得視為完整 matrix PASS。
 - 決策與 compatibility matrix 見 [Teams bot-owned message mutations ADR](adr/teams-owned-message-mutations.md)。
 
 #### Opt-in reaction preview spike
@@ -888,7 +891,7 @@ M0 release前需驗證：
 - Group chat普通 send與 mention。
 - Team channel root post。
 - Team channel reply to root／reply。
-- Bot send／update／delete own activity。
+- Bot send／update／delete own activity（Personal已驗證；groupChat／channel仍待環境）。
 - Opt-in bot reaction add／remove於 personal、groupChat與channel inbound activity。
 - Reaction每秒兩次限制與 `429 Retry-After`。
 - Empty或 malformed activity ID。
