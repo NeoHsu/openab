@@ -137,16 +137,16 @@ impl StatusReactionController {
         cancel_debounce(&mut inner);
         let old = inner.current.clone();
         inner.current = emoji.to_string();
-        let adapter = inner.adapter.clone();
-        let msg = inner.message.clone();
         let new = emoji.to_string();
-        drop(inner);
 
-        let _ = adapter.add_reaction(&msg, &new).await;
+        // Keep the controller lock for the complete swap. A later state must
+        // not overtake add(new) -> remove(old), otherwise the old status can
+        // become orphaned and remain visible forever.
+        let _ = inner.adapter.add_reaction(&inner.message, &new).await;
         if !old.is_empty() && old != new {
-            let _ = adapter.remove_reaction(&msg, &old).await;
+            let _ = inner.adapter.remove_reaction(&inner.message, &old).await;
         }
-        self.reset_stall_timers().await;
+        self.reset_stall_timers_inner(&mut inner);
     }
 
     async fn schedule_debounced(&self, emoji: &str) {
@@ -172,13 +172,10 @@ impl StatusReactionController {
             let _ = inner.debounce_handle.take();
             let old = inner.current.clone();
             inner.current = emoji.clone();
-            let adapter = inner.adapter.clone();
-            let msg = inner.message.clone();
-            drop(inner);
 
-            let _ = adapter.add_reaction(&msg, &emoji).await;
+            let _ = inner.adapter.add_reaction(&inner.message, &emoji).await;
             if !old.is_empty() && old != emoji {
-                let _ = adapter.remove_reaction(&msg, &old).await;
+                let _ = inner.adapter.remove_reaction(&inner.message, &old).await;
             }
         }));
         self.reset_stall_timers_inner(&mut inner);
@@ -194,20 +191,12 @@ impl StatusReactionController {
 
         let old = inner.current.clone();
         inner.current = emoji.to_string();
-        let adapter = inner.adapter.clone();
-        let msg = inner.message.clone();
         let new = emoji.to_string();
-        drop(inner);
 
-        let _ = adapter.add_reaction(&msg, &new).await;
+        let _ = inner.adapter.add_reaction(&inner.message, &new).await;
         if !old.is_empty() && old != new {
-            let _ = adapter.remove_reaction(&msg, &old).await;
+            let _ = inner.adapter.remove_reaction(&inner.message, &old).await;
         }
-    }
-
-    async fn reset_stall_timers(&self) {
-        let mut inner = self.inner.lock().await;
-        self.reset_stall_timers_inner(&mut inner);
     }
 
     fn reset_stall_timers_inner(&self, inner: &mut Inner) {
@@ -233,12 +222,9 @@ impl StatusReactionController {
                 let _ = inner.stall_soft_handle.take();
                 let old = inner.current.clone();
                 inner.current = "🥱".to_string();
-                let adapter = inner.adapter.clone();
-                let msg = inner.message.clone();
-                drop(inner);
-                let _ = adapter.add_reaction(&msg, "🥱").await;
+                let _ = inner.adapter.add_reaction(&inner.message, "🥱").await;
                 if !old.is_empty() && old != "🥱" {
-                    let _ = adapter.remove_reaction(&msg, &old).await;
+                    let _ = inner.adapter.remove_reaction(&inner.message, &old).await;
                 }
             }
         }));
@@ -252,12 +238,9 @@ impl StatusReactionController {
             let _ = inner.stall_hard_handle.take();
             let old = inner.current.clone();
             inner.current = "😨".to_string();
-            let adapter = inner.adapter.clone();
-            let msg = inner.message.clone();
-            drop(inner);
-            let _ = adapter.add_reaction(&msg, "😨").await;
+            let _ = inner.adapter.add_reaction(&inner.message, "😨").await;
             if !old.is_empty() && old != "😨" {
-                let _ = adapter.remove_reaction(&msg, &old).await;
+                let _ = inner.adapter.remove_reaction(&inner.message, &old).await;
             }
         }));
     }
@@ -314,10 +297,6 @@ mod tests {
             self.events
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner())
-        }
-
-        fn saw(&self, expected: &str) -> bool {
-            self.events().iter().any(|event| event == expected)
         }
     }
 
@@ -399,20 +378,27 @@ mod tests {
         .await;
         assert!(add_started.is_ok(), "thinking reaction add did not start");
 
-        // Finishing cancels pending timers. It must not abort a debounce task
-        // that already added its reaction but has not removed the old one yet.
-        controller.set_error().await;
+        // Finishing cancels pending timers. It must wait for a swap that has
+        // already started instead of overtaking or aborting it midway.
+        let controller = Arc::new(controller);
+        let finish = tokio::spawn({
+            let controller = controller.clone();
+            async move { controller.set_error().await }
+        });
+        tokio::task::yield_now().await;
         adapter.release_thinking_add.notify_waiters();
 
-        let removed = tokio::time::timeout(Duration::from_secs(1), async {
-            while !adapter.saw("remove:👀") {
-                tokio::task::yield_now().await;
-            }
-        })
-        .await;
+        let finished = tokio::time::timeout(Duration::from_secs(1), finish).await;
         assert!(
-            removed.is_ok(),
-            "queued reaction leaked after the in-flight swap"
+            matches!(finished, Ok(Ok(()))),
+            "final reaction transition did not finish"
+        );
+        let events = adapter.events();
+        let queued_remove = events.iter().position(|event| event == "remove:👀");
+        let error_add = events.iter().position(|event| event == "add:😱");
+        assert!(
+            matches!((queued_remove, error_add), (Some(remove), Some(add)) if remove < add),
+            "final status overtook or omitted the in-flight reaction swap: {events:?}"
         );
     }
 }
