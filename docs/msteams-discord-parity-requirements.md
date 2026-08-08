@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator及 PR 7 progressive edit response已有implementation branches；PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence，以及PR 7 Personal progressive成功、single-及multiple-overflow、restart-boundary、reaction-progress及explicit-reply子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6／PR 7完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator及 PR 7 progressive edit response已有implementation branches；PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence，以及PR 7 Personal progressive成功、single-及multiple-overflow、restart-boundary、reaction-progress、explicit-reply及route-expiry Rejected-recovery子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6／PR 7完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -820,7 +820,8 @@ Command table：
 - `[LIVE VERIFIED 2026-08-08 — Personal Gateway restart／fresh-route recovery]` 一則streaming turn在processing POST、placeholder POST及28次PUT後刻意restart既有Gateway container。Restart後超過1分鐘沒有任何write command、新activity ID、fresh answer或warning activity；operator確認processing與停在`[14]`中途的edited placeholder按non-durable契約成為orphan，`PR7-ROUTE-EXPIRY-OK`未出現在bot response，無duplicate／warning且`👀`保留。Gateway恢復healthy且只有1個Core WebSocket consumer；compose／config hash未變。Restart後一則全新event記錄1次reaction add、2次POST、2次PUT及1次status DELETE，無failure，operator確認只收到`PR7-POST-RESTART-OK`、新status清除、新`👀`保留且舊orphans不變。此證據只關閉restart orphan、no-post-restart-write及fresh-route recovery；因restart後沒有write command，不代表Rejected／Unknown或resumed-finalization route-expiry path已驗證。
 - `[LIVE VERIFIED 2026-08-08 — Personal reaction progress／streaming]` 關閉processing-message backend後，隔離的最新turn記錄7次reaction add、4次remove、1次content POST、4次content PUT及0次DELETE，無warning／error／Rejected／Unknown／delivery failure／429。Operator確認永久`👀`、暫態status reactions、`🆗`加mood，以及同一則`Edited` activity內的`REACTION-PROGRESS-OK`，且沒有`Processing…` activity。該rollout window共有2個admitted events，因此計數只歸屬後一個隔離turn。
 - `[LIVE VERIFIED 2026-08-08 — Personal explicit reply]` Baseline後恰好一個新event記錄4次reaction add、1次remove、2次POST、1次placeholder PUT及1次placeholder DELETE；順序為placeholder POST → cosmetic PUT → quoted final POST → placeholder DELETE，無quote-target fallback、Rejected／Unknown／warning／delivery failure／429。Operator確認只留下`PR7-EXPLICIT-REPLY-OK`，placeholder消失，無duplicate或processing activity；Personal client仍將官方reply transport呈現為plain message而無visual quote chrome。
-- `[LIVE PENDING]` Rejected／Unknown ambiguity、route-expired turn resumed finalization、cleanup failure及可觀察的`429 Retry-After`仍open。groupChat與Team channel root／reply缺環境時維持`SKIPPED`；未觸發429為`NOT OBSERVED`。
+- `[LIVE VERIFIED 2026-08-08 — Personal route-expired Rejected recovery]` Explicit cleanup後只recreate Gateway並暫設2秒route TTL；恰好一個no-tool turn在+1.102秒建立real placeholder。Gateway於+3.039、+4.542及+6.045秒回覆cosmetic PUT `Rejected / target_origin_not_found`，並於+50.353秒對final PUT、+50.354秒對recovery DELETE回覆相同Rejected；+50.355秒的單次fresh-answer POST與+50.357秒的router-warning POST皆回`Rejected / route_not_found`。TTL後實際Microsoft write為0，無Unknown／429／no-consumer；operator確認bot側只留下`...` orphan，`PR7-ROUTE-EXPIRED-TYPED-OK`、fresh answer、duplicate、warning activity及completion reactions皆不存在。`.env`隨後byte-exact還原為預設3600秒，只recreate Gateway，Core／Tunnel不變且Core WebSocket consumer維持1。
+- `[LIVE PENDING]` `Unknown` ambiguity、其他cleanup failure、預設TTL附近的long-running turn及可觀察的`429 Retry-After`仍open。groupChat與Team channel root／reply缺環境時維持`SKIPPED`；未觸發429為`NOT OBSERVED`。
 - 決策、rolling compatibility、ambiguity recovery及acceptance criteria見 [Teams progressive edit response ADR](adr/teams-progressive-response.md)。
 
 #### PR 8 — Graph-free inbound attachments
@@ -930,7 +931,7 @@ M0 release前需驗證：
 - Reaction每秒兩次限制與 `429 Retry-After`。
 - Empty或 malformed activity ID。
 - Token refresh與 key rotation。
-- Long-running turn超過 route最低存活時間。
+- Bounded route-expiry resumed finalization（Personal已以暫時2秒TTL驗證explicit Rejected chain；預設3600秒附近的long-running turn仍待驗證）。
 - `429 Retry-After`。
 - App uninstall／reinstall。
 - Webhook retry與 duplicate activity ID（Personal no-consumer 503 retry已驗證；post-accept duplicate仍待 live evidence）。

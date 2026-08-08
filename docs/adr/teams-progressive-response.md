@@ -1,6 +1,8 @@
 # ADR: Teams Progressive Edit Response
 
-- **Status:** Implemented; Microsoft 365 Personal success, overflow, restart-boundary, reaction-progress, and explicit-reply subsets verified
+- **Status:** Implemented; Microsoft 365 Personal success, overflow,
+  restart-boundary, reaction-progress, explicit-reply, and route-expiry
+  Rejected-recovery subsets verified
 - **Date:** 2026-08-08
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
 - **Related:**
@@ -205,10 +207,11 @@ live matrix below.
 A rolling deployment paired the clean `31999aa` Claude Core image with the
 already-live `e6aefb7` Gateway. The processing-message and reaction-preview
 opt-ins remained enabled for the first five Personal probes. The later
-reaction-progress and explicit-reply probes set `processing_indicator = "off"`
-while preserving streaming and reaction preview. Core and Gateway stayed
-healthy with matching non-empty WebSocket tokens and one Core WebSocket
-consumer before and throughout all seven Personal probes.
+reaction-progress, explicit-reply, and route-expiry probes set
+`processing_indicator = "off"` while preserving streaming and reaction preview.
+Core and Gateway were healthy with matching non-empty WebSocket tokens at each
+verification checkpoint, with one Core WebSocket consumer before and after all
+eight Personal probes.
 
 The Personal progressive-success case passed:
 
@@ -302,16 +305,36 @@ The Personal explicit-reply case also passed:
   no duplicate or processing activity remained, and the Personal client rendered
   the official reply transport as a plain message without visual quote chrome.
 
+A bounded Personal route-expired resumed-finalization case passed:
+
+- after an explicit cleanup turn, only Gateway was recreated with a temporary
+  two-second route TTL. One no-tool long-form turn admitted exactly once and
+  created its real placeholder at +1.102 seconds, before route expiry;
+- Gateway returned `Rejected / target_origin_not_found` for cosmetic PUTs at
+  +3.039, +4.542, and +6.045 seconds, then for the final PUT at +50.353 and
+  recovery DELETE at +50.354. The one fresh-answer POST at +50.355 and the
+  subsequent router-warning POST at +50.357 both returned
+  `Rejected / route_not_found`;
+- no actual Microsoft write occurred after the two-second boundary, and no
+  `Unknown`, `429`, or no-consumer outcome occurred. The operator observed only
+  the original `...` placeholder: `PR7-ROUTE-EXPIRED-TYPED-OK`, fresh content,
+  duplicates, warning activities, and completion reactions were all absent; and
+- the orphan was left untouched as required by process-local ownership. The
+  environment was restored byte-for-byte to the default 3,600-second TTL by
+  recreating only Gateway; Core and Tunnel stayed unchanged, both services were
+  healthy, and exactly one Core WebSocket consumer remained.
+
 These observations close only the Personal success, one-placeholder,
 coalescing, same-activity finalization, processing/reaction coexistence,
 reaction-progress/streaming coexistence, explicit-reply delivered-before-delete,
 single- and multiple-overflow delivery, restart-orphan, no-post-restart-write,
-and fresh-route recovery subsets. No write command occurred after the forced
-restart, so this does not exercise rejected or unknown mutation outcomes or a
-route-expired turn that resumes finalization. Those outcome branches, cleanup
-failure, and observable `429 Retry-After` remain open. GroupChat, Team channel
-root, and Team channel reply remain `SKIPPED` because no environment is
-available.
+fresh-route recovery, and explicit Rejected final-PUT/delete/recovery-send
+route-expiry subsets. The restart case itself issued no post-restart write, while
+the separate bounded TTL injection exercised the resumed-finalization Rejected
+branch. It does not validate `Unknown` ambiguity, other cleanup-failure outcomes,
+observable `429 Retry-After`, or a production-length turn near the default TTL.
+GroupChat, Team channel root, and Team channel reply remain `SKIPPED` because no
+environment is available.
 
 ## Acceptance criteria
 
