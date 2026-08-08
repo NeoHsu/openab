@@ -1,6 +1,6 @@
 # ADR: Teams Progressive Edit Response
 
-- **Status:** Implemented; Microsoft 365 Personal success and single-overflow subsets verified
+- **Status:** Implemented; Microsoft 365 Personal success and overflow subsets verified
 - **Date:** 2026-08-08
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
 - **Related:**
@@ -206,7 +206,7 @@ A rolling deployment paired the clean `31999aa` Claude Core image with the
 already-live `e6aefb7` Gateway. The existing processing-message and reaction
 preview opt-ins remained enabled. Core and Gateway stayed healthy with matching
 non-empty WebSocket tokens and one established Gateway consumer before and
-after both Personal turns.
+after all three Personal turns.
 
 The Personal progressive-success case passed:
 
@@ -237,10 +237,26 @@ The Personal single-overflow case also passed:
   `PR7-OVERFLOW-OK` in the overflow activity. No marker was missing, duplicated,
   or reordered, the processing activity cleared, and `👀` remained.
 
+The Personal multiple-overflow case passed:
+
+- one authenticated 36-section prompt produced one progressively edited
+  placeholder followed by exactly three overflow activities;
+- Gateway recorded one queued-reaction add, five activity POSTs in total, one
+  hundred ten PUTs, and one status DELETE; five real activity IDs were recorded,
+  and 107 of 109 successive aggregate edit intervals were between 1.5 and 3
+  seconds;
+- the final transport sequence was two PUTs, three sequential overflow POSTs,
+  then status DELETE, with no rejected, unknown, failed, warning, `429`, or
+  reaction-remove outcome; and
+- the operator confirmed exactly four ordered content activities containing
+  every marker from `[01]` through `[36]` without omission, duplication, or
+  reordering, followed by `PR7-MULTI-OVERFLOW-OK`. The processing activity
+  cleared and `👀` remained.
+
 These observations close only the Personal success, one-placeholder,
 coalescing, same-activity finalization, processing/reaction coexistence, and
-single-overflow subsets. Multiple-overflow ordering, explicit reply, rejected
-and unknown writes, route expiry or restart, cleanup failure, and observable
+single- and multiple-overflow delivery subsets. Explicit reply, rejected and
+unknown writes, route expiry or restart, cleanup failure, and observable
 `429 Retry-After` remain open. GroupChat, Team channel root, and Team channel
 reply remain `SKIPPED` because no environment is available.
 

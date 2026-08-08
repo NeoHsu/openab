@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator及 PR 7 progressive edit response已有implementation branches；PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence，以及PR 7 Personal progressive成功／single-overflow子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6／PR 7完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator及 PR 7 progressive edit response已有implementation branches；PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence，以及PR 7 Personal progressive成功／single-及multiple-overflow子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6／PR 7完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -816,7 +816,8 @@ Command table：
 - `[IMPLEMENTED — automated]` Processing status、per-event queued receipts及content placeholder維持獨立lifecycle；explicit quote仍是刻意的新activity路徑，並只在完整quoted delivery後刪除placeholder。
 - `[LIVE VERIFIED 2026-08-08 — Personal progressive success／coexistence]` Clean `31999aa` Claude Core搭配既有`e6aefb7` Gateway完成rolling驗證。一則read-only-tool prompt建立一個processing activity與一個real content placeholder；Gateway記錄1次reaction add、2次POST、18次PUT及1次status DELETE，沒有額外final POST或failure。Operator觀察到同一則標示`Edited`的content activity承載tool result、完整答案及`PR7-PERSONAL-OK`；status完成後消失且queued `👀`保留。主要content更新間隔約1.95–2.06秒。
 - `[LIVE VERIFIED 2026-08-08 — Personal single overflow]` 一則long-form prompt產生一個progressive placeholder及恰好一個overflow activity；Gateway記錄1次reaction add、3次POST、53次PUT及1次status DELETE，final transport為`PUT → PUT → POST → DELETE`，無Rejected／Unknown／failure／warning／429或reaction remove。Operator確認第一則`Edited` activity依序承載`[01]`–`[15]`，第二則承載`[16]`–`[22]`及`PR7-OVERFLOW-OK`，無缺漏、重複或亂序；status清除且`👀`保留。兩次turn結束後Core／Gateway皆healthy且Gateway consumer維持1。
-- `[LIVE PENDING]` Multiple-overflow ordering、explicit reply、Rejected／Unknown ambiguity、route expiry／restart、cleanup failure及可觀察的`429 Retry-After`仍open。groupChat與Team channel root／reply缺環境時維持`SKIPPED`；未觸發429為`NOT OBSERVED`。
+- `[LIVE VERIFIED 2026-08-08 — Personal multiple overflow]` 一則36段long-form prompt產生一個progressive placeholder及3個sequential overflow activities；Gateway記錄1次reaction add、5次POST、110次PUT及1次status DELETE，5個real activity ID皆成功記錄，final transport為`PUT → PUT → POST → POST → POST → DELETE`，且107／109個相鄰aggregate edit interval落在1.5–3秒。無Rejected／Unknown／failure／warning／429或reaction remove。Operator明確確認恰好4則content activities依序涵蓋`[01]`–`[36]`，無缺漏、重複或亂序，最後為`PR7-MULTI-OVERFLOW-OK`；status清除、`👀`保留，Core／Gateway維持healthy且Gateway consumer為1。
+- `[LIVE PENDING]` Explicit reply、Rejected／Unknown ambiguity、route expiry／restart、cleanup failure及可觀察的`429 Retry-After`仍open。groupChat與Team channel root／reply缺環境時維持`SKIPPED`；未觸發429為`NOT OBSERVED`。
 - 決策、rolling compatibility、ambiguity recovery及acceptance criteria見 [Teams progressive edit response ADR](adr/teams-progressive-response.md)。
 
 #### PR 8 — Graph-free inbound attachments
