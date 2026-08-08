@@ -1,8 +1,8 @@
 # ADR: Teams Progressive Edit Response
 
 - **Status:** Implemented; Microsoft 365 Personal success, overflow,
-  restart-boundary, reaction-progress, explicit-reply, and route-expiry
-  Rejected-recovery subsets verified
+  restart-boundary, reaction-progress, explicit-reply, route-expiry Rejected
+  recovery, and final-content ACK-loss Unknown subsets verified
 - **Date:** 2026-08-08
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
 - **Related:**
@@ -202,16 +202,16 @@ placeholder classification, final PUT/DELETE combinations, explicit replies,
 ordered overflow, and typed failure propagation. These tests do not replace the
 live matrix below.
 
-### Live validation status (2026-08-08)
+### Live validation status (2026-08-08 to 2026-08-09)
 
 A rolling deployment paired the clean `31999aa` Claude Core image with the
 already-live `e6aefb7` Gateway. The processing-message and reaction-preview
 opt-ins remained enabled for the first five Personal probes. The later
-reaction-progress, explicit-reply, and route-expiry probes set
+reaction-progress, explicit-reply, route-expiry, and ACK-loss probes set
 `processing_indicator = "off"` while preserving streaming and reaction preview.
 Core and Gateway were healthy with matching non-empty WebSocket tokens at each
 verification checkpoint, with one Core WebSocket consumer before and after all
-eight Personal probes.
+nine Personal probes.
 
 The Personal progressive-success case passed:
 
@@ -324,17 +324,42 @@ A bounded Personal route-expired resumed-finalization case passed:
   recreating only Gateway; Core and Tunnel stayed unchanged, both services were
   healthy, and exactly one Core WebSocket consumer remained.
 
+A bounded Personal final-content ACK-loss case also passed:
+
+- a standard-library WebSocket proxy bound only to the Docker bridge forwarded
+  normal traffic and the selected marker-bearing PUT to the unchanged Gateway,
+  but dropped its matching ACK. It persisted no token, request ID, channel ID,
+  or content; client and Gateway hello negotiation reported one supported
+  consumer;
+- exactly one admitted no-tool turn created its placeholder at +6.049 seconds
+  and made thirteen content edits. The target edit was observed at +35.956, its
+  Microsoft PUT completed at +35.959, and the proxy dropped the corresponding
+  `Delivered` ACK at +36.846;
+- after the selected write, both proxy state and Gateway logs showed zero
+  additional content command or transport operation: no retry PUT, DELETE,
+  fresh send, or warning send occurred. There was no content rejection, `429`,
+  no-consumer failure, or WebSocket reconnect; and
+- the operator observed exactly one `Edited` bot activity containing `[01]`
+  through `[06]` and `PR7-UNKNOWN-ACK-DROP-OK`, with no duplicate, fresh answer,
+  warning activity, or extra placeholder. Four independent stall-reaction
+  mapping rejections are recorded as `NEW EVIDENCE` in the reaction ADR and do
+  not change the content result. The original config was restored byte-for-byte,
+  the proxy and backup were removed, Core returned to a direct connection, and
+  Core and Gateway were healthy with one consumer.
+
 These observations close only the Personal success, one-placeholder,
 coalescing, same-activity finalization, processing/reaction coexistence,
 reaction-progress/streaming coexistence, explicit-reply delivered-before-delete,
 single- and multiple-overflow delivery, restart-orphan, no-post-restart-write,
-fresh-route recovery, and explicit Rejected final-PUT/delete/recovery-send
-route-expiry subsets. The restart case itself issued no post-restart write, while
-the separate bounded TTL injection exercised the resumed-finalization Rejected
-branch. It does not validate `Unknown` ambiguity, other cleanup-failure outcomes,
-observable `429 Retry-After`, or a production-length turn near the default TTL.
-GroupChat, Team channel root, and Team channel reply remain `SKIPPED` because no
-environment is available.
+fresh-route recovery, explicit Rejected final-PUT/delete/recovery-send
+route-expiry, and final-content Delivered-ACK-loss Unknown/no-retry subsets. The
+restart case itself issued no post-restart write, while the separate bounded TTL
+and ACK-drop injections exercised explicit Rejected and one Unknown branch.
+Placeholder-POST, recovery-DELETE/POST, explicit-reply, and overflow `Unknown`
+branches, other cleanup-failure outcomes, observable `429 Retry-After`, and a
+production-length turn near the default TTL remain open. GroupChat, Team channel
+root, and Team channel reply remain `SKIPPED` because no environment is
+available.
 
 ## Acceptance criteria
 
