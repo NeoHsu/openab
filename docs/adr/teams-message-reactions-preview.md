@@ -1,7 +1,7 @@
 # ADR: Teams Public-Preview Message Reactions
 
 - **Status:** Accepted for opt-in testing; automated implementation and Personal
-  baseline complete; stall-reaction mapping fix awaits live verification
+  baseline, including soft- and hard-stall mappings, are live-verified
 - **Date:** 2026-08-09
 - **Scope:** Microsoft Teams bot-only reaction preview
 - **Related:**
@@ -151,10 +151,21 @@ timers. The deployed pre-fix Gateway returned four
 `Rejected / unsupported_reaction` outcomes: soft-stall `🥱` add, hard-stall
 `😨` add plus old `🥱` remove, and old `😨` remove during the final error
 swap. The final UI showed `👀` plus the successfully added `😱`; content
-ambiguity handling remained independent. Automated coverage now includes the
-exact Microsoft reaction IDs above, but the fix remains live-pending until a
-new Gateway is rolled out and both stall transitions are observed without
-`unsupported_reaction`.
+ambiguity handling remained independent.
+
+A follow-up Personal turn closed this mapping defect on 2026-08-09. Only
+Gateway was replaced with the clean `620f323` image; Core and Tunnel remained
+unchanged. Relative to the permanent queued add, Gateway recorded thinking at
++6.507 seconds, soft-stall add at +15.852 and prior-state remove at +16.348,
+hard-stall add at +35.809 and soft-stall remove at +36.325, then done add at
++42.494, hard-stall remove at +43.002, and mood add at +43.489. The six adds
+and three removes produced no `unsupported_reaction`, other rejection,
+`Unknown`, `429`, no-consumer outcome, WebSocket reconnect, or error. The
+operator observed both `🥱` and `😨`; the completed UI retained only `👀`,
+`🆗`, and the mood reaction. It showed one `Edited` bot activity containing
+`[01]` through `[10]` and `PR7-STALL-REACTIONS-OK`, with no duplicate,
+warning, or extra placeholder. Core and Gateway remained healthy with one
+direct Core WebSocket consumer.
 
 This evidence closes only the tested Personal lifecycle and rejection cases.
 The matrix must still record:

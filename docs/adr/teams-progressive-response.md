@@ -342,8 +342,9 @@ A bounded Personal final-content ACK-loss case also passed:
 - the operator observed exactly one `Edited` bot activity containing `[01]`
   through `[06]` and `PR7-UNKNOWN-ACK-DROP-OK`, with no duplicate, fresh answer,
   warning activity, or extra placeholder. Four independent stall-reaction
-  mapping rejections are recorded as `NEW EVIDENCE` in the reaction ADR and do
-  not change the content result. The original config was restored byte-for-byte,
+  mapping rejections were recorded as `NEW EVIDENCE`; a later Personal rollout
+  verified both corrected mappings without rejection. Neither result changes
+  this content outcome. The original config was restored byte-for-byte,
   the proxy and backup were removed, Core returned to a direct connection, and
   Core and Gateway were healthy with one consumer.
 
