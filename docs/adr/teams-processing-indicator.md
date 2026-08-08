@@ -9,6 +9,7 @@
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
   - [Teams bot-owned message mutations](teams-owned-message-mutations.md)
   - [Teams public-preview message reactions](teams-message-reactions-preview.md)
+  - [Teams progressive edit response](teams-progressive-response.md)
   - [Turn-boundary message batching](turn-boundary-batching.md)
 
 ## Context

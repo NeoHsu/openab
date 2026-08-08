@@ -3,7 +3,7 @@
 - **Status:** Accepted for M0
 - **Date:** 2026-08-06
 - **Decision owners:** OpenAB maintainers
-- **Related:** [Custom Gateway](custom-gateway.md), [Unified Binary](unified-binary.md), [Multi-Platform Adapters](multi-platform-adapters.md), [Teams–Discord parity requirements](../msteams-discord-parity-requirements.md), [Teams bot-owned message mutations](teams-owned-message-mutations.md), [Teams message reactions preview](teams-message-reactions-preview.md), [Teams processing-message indicator](teams-processing-indicator.md)
+- **Related:** [Custom Gateway](custom-gateway.md), [Unified Binary](unified-binary.md), [Multi-Platform Adapters](multi-platform-adapters.md), [Teams–Discord parity requirements](../msteams-discord-parity-requirements.md), [Teams bot-owned message mutations](teams-owned-message-mutations.md), [Teams message reactions preview](teams-message-reactions-preview.md), [Teams processing-message indicator](teams-processing-indicator.md), [Teams progressive edit response](teams-progressive-response.md)
 
 ## Context
 

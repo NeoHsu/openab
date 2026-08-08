@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing及 PR 6 processing-message indicator已有本地 implementation branches；PR 5 Personal／rolling compatibility及 PR 6 Personal成功／reaction coexistence子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing及 PR 6 processing-message indicator已有本地 implementation branches；PR 7 progressive edit response契約已接受、implementation尚未完成；PR 5 Personal／rolling compatibility及 PR 6 Personal成功／reaction coexistence子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6／PR 7完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -809,10 +809,13 @@ Command table：
 
 #### PR 7 — Progressive response
 
-- Teams-only streaming policy。
-- Real placeholder ID。
-- Edit ACK、rate limit與 final fallback。
-- 預設 off。
+- `[CONTRACT ACCEPTED]` `[teams].streaming = false`；env fallback為`TEAMS_STREAMING`，malformed env fail closed，且不得繼承generic Gateway／Telegram streaming。
+- `[CONTRACT ACCEPTED]` Standalone只在有效hello明確具備send／edit／delete ACK、additive target、bot-owned edit／delete及placeholder支援後選擇`StreamingMode::Edit`；Unified使用相同語意。
+- `[CONTRACT ACCEPTED]` 每turn最多一個placeholder，POST ACK必須回真實activity ID；1.5秒changed-content coalescing、連續3次失敗停止cosmetic PUT，final前abort＋join edit task。
+- `[CONTRACT ACCEPTED]` Final PUT `Delivered`後才送ordered overflow；`Rejected`可進入DELETE＋單次fresh POST recovery；PUT或DELETE `Unknown`不得retry、DELETE或fresh-send，且抑制額外warning activity。
+- `[CONTRACT ACCEPTED]` Processing status、per-event queued receipts及content placeholder維持獨立lifecycle；explicit quote仍是刻意的新activity路徑。
+- `[LIVE PENDING]` Personal／groupChat／Team channel root與reply、long overflow、status／reaction coexistence及可觀察的`429 Retry-After`仍須Microsoft 365驗證；缺環境為`SKIPPED`，未觸發429為`NOT OBSERVED`。
+- 決策、rolling compatibility、ambiguity recovery及acceptance criteria見 [Teams progressive edit response ADR](adr/teams-progressive-response.md)。
 
 #### PR 8 — Graph-free inbound attachments
 

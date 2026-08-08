@@ -9,6 +9,7 @@
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Teams public-preview message reactions](teams-message-reactions-preview.md)
+  - [Teams progressive edit response](teams-progressive-response.md)
 
 ## Context
 
