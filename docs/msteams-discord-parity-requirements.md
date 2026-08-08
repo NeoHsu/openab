@@ -771,7 +771,8 @@ Command table：
 - `[VERIFIED 2026-08-07 — Personal]` delivered delete後對 bot-owned target加 reaction會在 transport前回 `Rejected / reaction_target_not_known`；Gateway實際 restart後對舊 origin／inbound target會回 `Rejected / target_origin_not_found`且 UI未重現 reaction。
 - `[VERIFIED 2026-08-07 — Personal]` 暫時以5秒 route TTL驗證 expiry：過期前 add／remove成功，過期後 add回 `Rejected / target_origin_not_found`且無殘留；測試後原 compose依 checksum完整還原。
 - `[NOT OBSERVED 2026-08-07 — Personal]` 固定3-write burst為3個 `Delivered`且無 bounded-retry warning，Microsoft端未回429；cleanup無殘留，未再增加請求量，因此 live `429 Retry-After` gate仍未通過。
-- Group chat／channel、cross-scope、其餘 tool mapping及 live `429 Retry-After`仍待驗證；預設TTL附近的 long-running turn仍是獨立案例。
+- `[NEW EVIDENCE 2026-08-09 — Personal stall reactions]` ACK-loss probe跨過10秒soft stall與30秒hard stall；部署中的舊Gateway因缺少`🥱`及`😨` mapping而依序產生4次`Rejected / unsupported_reaction`，最終UI只留下成功的`👀 + 😱`。Automated fix已將兩者映射為Microsoft官方且彼此不同的`1f971_yawningface`及`fearful`，避免後續error `screamingfear` swap互相抵消；新Gateway live rollout仍待驗證。
+- Group chat／channel、cross-scope、其餘 tool mapping、stall-mapping fix rollout及 live `429 Retry-After`仍待驗證；預設TTL附近的 long-running turn仍是獨立案例。
 - Inbound `messageReaction` processing仍 deferred。
 - 決策與測試流程見 [Teams public-preview message reactions ADR](adr/teams-message-reactions-preview.md)。
 

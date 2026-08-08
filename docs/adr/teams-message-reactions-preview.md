@@ -1,6 +1,7 @@
 # ADR: Teams Public-Preview Message Reactions
 
-- **Status:** Accepted for opt-in testing; automated implementation complete, live-tenant acceptance pending
+- **Status:** Accepted for opt-in testing; automated implementation and Personal
+  baseline complete; stall-reaction mapping fix awaits live verification
 - **Date:** 2026-08-09
 - **Scope:** Microsoft Teams bot-only reaction preview
 - **Related:**
@@ -94,9 +95,13 @@ edits, and deletes, with route state revalidated after lock acquisition.
 
 Core emits Unicode status emoji, while the Connector preview expects Teams
 reaction IDs. OpenAB maps all default status and completion emoji to IDs from
-the Microsoft Teams reactions reference. A configured value may also be an
-ASCII reaction ID containing only letters, digits, `_`, or `-`, up to 128
-bytes. Unknown Unicode and unsafe identifiers are rejected before HTTP.
+the Microsoft Teams reactions reference. The generic controller's hard-coded
+soft- and hard-stall states are included: `🥱` maps to
+`1f971_yawningface`, while `😨` maps to the distinct `fearful` ID so a later
+`😱` / `screamingfear` error swap cannot add and remove the same reaction. A
+configured value may also be an ASCII reaction ID containing only letters,
+digits, `_`, or `-`, up to 128 bytes. Unknown Unicode and unsafe identifiers
+are rejected before HTTP.
 
 ### Deliberate exclusions
 
@@ -140,6 +145,16 @@ A separately capped three-write burst returned three `Delivered` outcomes and
 emitted no bounded-retry warning, so the tested tenant did not return `429` in
 that run. Cleanup removed all test reactions. This is `NOT OBSERVED`, not a
 `429 Retry-After` pass; the probe was not escalated beyond three writes.
+
+`NEW EVIDENCE` from a 2026-08-09 Personal ACK-loss probe exercised both stall
+timers. The deployed pre-fix Gateway returned four
+`Rejected / unsupported_reaction` outcomes: soft-stall `🥱` add, hard-stall
+`😨` add plus old `🥱` remove, and old `😨` remove during the final error
+swap. The final UI showed `👀` plus the successfully added `😱`; content
+ambiguity handling remained independent. Automated coverage now includes the
+exact Microsoft reaction IDs above, but the fix remains live-pending until a
+new Gateway is rolled out and both stall transitions are observed without
+`unsupported_reaction`.
 
 This evidence closes only the tested Personal lifecycle and rejection cases.
 The matrix must still record:
