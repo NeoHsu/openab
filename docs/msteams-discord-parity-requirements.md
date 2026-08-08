@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator及 PR 7 progressive edit response已有implementation branches；PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence，以及PR 7 Personal progressive成功、single-及multiple-overflow、restart-boundary子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6／PR 7完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator及 PR 7 progressive edit response已有implementation branches；PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence，以及PR 7 Personal progressive成功、single-及multiple-overflow、restart-boundary、reaction-progress及explicit-reply子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6／PR 7完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -818,7 +818,9 @@ Command table：
 - `[LIVE VERIFIED 2026-08-08 — Personal single overflow]` 一則long-form prompt產生一個progressive placeholder及恰好一個overflow activity；Gateway記錄1次reaction add、3次POST、53次PUT及1次status DELETE，final transport為`PUT → PUT → POST → DELETE`，無Rejected／Unknown／failure／warning／429或reaction remove。Operator確認第一則`Edited` activity依序承載`[01]`–`[15]`，第二則承載`[16]`–`[22]`及`PR7-OVERFLOW-OK`，無缺漏、重複或亂序；status清除且`👀`保留。兩次turn結束後Core／Gateway皆healthy且Core WebSocket consumer維持1。
 - `[LIVE VERIFIED 2026-08-08 — Personal multiple overflow]` 一則36段long-form prompt產生一個progressive placeholder及3個sequential overflow activities；Gateway記錄1次reaction add、5次POST、110次PUT及1次status DELETE，5個real activity ID皆成功記錄，final transport為`PUT → PUT → POST → POST → POST → DELETE`，且107／109個相鄰aggregate edit interval落在1.5–3秒。無Rejected／Unknown／failure／warning／429或reaction remove。Operator明確確認恰好4則content activities依序涵蓋`[01]`–`[36]`，無缺漏、重複或亂序，最後為`PR7-MULTI-OVERFLOW-OK`；status清除、`👀`保留，Core／Gateway維持healthy且Core WebSocket consumer為1。
 - `[LIVE VERIFIED 2026-08-08 — Personal Gateway restart／fresh-route recovery]` 一則streaming turn在processing POST、placeholder POST及28次PUT後刻意restart既有Gateway container。Restart後超過1分鐘沒有任何write command、新activity ID、fresh answer或warning activity；operator確認processing與停在`[14]`中途的edited placeholder按non-durable契約成為orphan，`PR7-ROUTE-EXPIRY-OK`未出現在bot response，無duplicate／warning且`👀`保留。Gateway恢復healthy且只有1個Core WebSocket consumer；compose／config hash未變。Restart後一則全新event記錄1次reaction add、2次POST、2次PUT及1次status DELETE，無failure，operator確認只收到`PR7-POST-RESTART-OK`、新status清除、新`👀`保留且舊orphans不變。此證據只關閉restart orphan、no-post-restart-write及fresh-route recovery；因restart後沒有write command，不代表Rejected／Unknown或resumed-finalization route-expiry path已驗證。
-- `[LIVE PENDING]` Explicit reply、Rejected／Unknown ambiguity、route-expired turn resumed finalization、cleanup failure及可觀察的`429 Retry-After`仍open。groupChat與Team channel root／reply缺環境時維持`SKIPPED`；未觸發429為`NOT OBSERVED`。
+- `[LIVE VERIFIED 2026-08-08 — Personal reaction progress／streaming]` 關閉processing-message backend後，隔離的最新turn記錄7次reaction add、4次remove、1次content POST、4次content PUT及0次DELETE，無warning／error／Rejected／Unknown／delivery failure／429。Operator確認永久`👀`、暫態status reactions、`🆗`加mood，以及同一則`Edited` activity內的`REACTION-PROGRESS-OK`，且沒有`Processing…` activity。該rollout window共有2個admitted events，因此計數只歸屬後一個隔離turn。
+- `[LIVE VERIFIED 2026-08-08 — Personal explicit reply]` Baseline後恰好一個新event記錄4次reaction add、1次remove、2次POST、1次placeholder PUT及1次placeholder DELETE；順序為placeholder POST → cosmetic PUT → quoted final POST → placeholder DELETE，無quote-target fallback、Rejected／Unknown／warning／delivery failure／429。Operator確認只留下`PR7-EXPLICIT-REPLY-OK`，placeholder消失，無duplicate或processing activity；Personal client仍將官方reply transport呈現為plain message而無visual quote chrome。
+- `[LIVE PENDING]` Rejected／Unknown ambiguity、route-expired turn resumed finalization、cleanup failure及可觀察的`429 Retry-After`仍open。groupChat與Team channel root／reply缺環境時維持`SKIPPED`；未觸發429為`NOT OBSERVED`。
 - 決策、rolling compatibility、ambiguity recovery及acceptance criteria見 [Teams progressive edit response ADR](adr/teams-progressive-response.md)。
 
 #### PR 8 — Graph-free inbound attachments
@@ -919,7 +921,7 @@ Command table：
 
 M0 release前需驗證：
 
-- Personal chat普通 send與 explicit quote。
+- Personal chat普通send與explicit quote（皆已在Personal驗證；官方explicit-reply transport仍呈現plain message）。
 - Group chat普通 send與 mention。
 - Team channel root post。
 - Team channel reply to root／reply。

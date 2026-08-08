@@ -1,6 +1,6 @@
 # ADR: Teams Progressive Edit Response
 
-- **Status:** Implemented; Microsoft 365 Personal success, overflow, and restart-boundary subsets verified
+- **Status:** Implemented; Microsoft 365 Personal success, overflow, restart-boundary, reaction-progress, and explicit-reply subsets verified
 - **Date:** 2026-08-08
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
 - **Related:**
@@ -203,10 +203,12 @@ live matrix below.
 ### Live validation status (2026-08-08)
 
 A rolling deployment paired the clean `31999aa` Claude Core image with the
-already-live `e6aefb7` Gateway. The existing processing-message and reaction
-preview opt-ins remained enabled. Core and Gateway stayed healthy with matching
-non-empty WebSocket tokens and one Core WebSocket consumer before and
-throughout all five Personal probes.
+already-live `e6aefb7` Gateway. The processing-message and reaction-preview
+opt-ins remained enabled for the first five Personal probes. The later
+reaction-progress and explicit-reply probes set `processing_indicator = "off"`
+while preserving streaming and reaction preview. Core and Gateway stayed
+healthy with matching non-empty WebSocket tokens and one Core WebSocket
+consumer before and throughout all seven Personal probes.
 
 The Personal progressive-success case passed:
 
@@ -276,15 +278,40 @@ A fresh Personal event after restart proved new-route recovery:
   activity cleared, the new `👀` remained, and both old orphaned activities were
   left untouched.
 
+A Personal reaction-progress-with-streaming case passed after disabling the
+processing-message backend:
+
+- the isolated turn recorded seven reaction adds, four reaction removes, one
+  content POST, four content PUTs, and no DELETE, warning, error, rejected,
+  unknown, delivery-failure, or `429` outcome;
+- the operator observed the permanent queued receipt, transient status
+  reactions, `🆗` plus a mood reaction, and `REACTION-PROGRESS-OK` in the same
+  edited content activity; and
+- no separate `Processing…` activity appeared. The rollout window contained two
+  admitted events, so these counts apply only to the later isolated turn.
+
+The Personal explicit-reply case also passed:
+
+- one newly admitted turn recorded four reaction adds, one reaction remove, two
+  activity POSTs, one placeholder PUT, and one placeholder DELETE;
+- transport ordering was placeholder POST, cosmetic PUT, quoted final POST, then
+  placeholder DELETE. The quoted POST was acknowledged before deletion, and no
+  quote-target fallback, rejected, unknown, warning, delivery failure, or `429`
+  occurred; and
+- the operator observed only `PR7-EXPLICIT-REPLY-OK`; the placeholder was gone,
+  no duplicate or processing activity remained, and the Personal client rendered
+  the official reply transport as a plain message without visual quote chrome.
+
 These observations close only the Personal success, one-placeholder,
 coalescing, same-activity finalization, processing/reaction coexistence,
+reaction-progress/streaming coexistence, explicit-reply delivered-before-delete,
 single- and multiple-overflow delivery, restart-orphan, no-post-restart-write,
 and fresh-route recovery subsets. No write command occurred after the forced
 restart, so this does not exercise rejected or unknown mutation outcomes or a
-route-expired turn that resumes finalization. Explicit reply, those outcome
-branches, cleanup failure, and observable `429 Retry-After` remain open.
-GroupChat, Team channel root, and Team channel reply remain `SKIPPED` because no
-environment is available.
+route-expired turn that resumes finalization. Those outcome branches, cleanup
+failure, and observable `429 Retry-After` remain open. GroupChat, Team channel
+root, and Team channel reply remain `SKIPPED` because no environment is
+available.
 
 ## Acceptance criteria
 
