@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing及 PR 6 processing-message indicator已有本地 implementation branches；PR 5 Personal與rolling compatibility子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing及 PR 6 processing-message indicator已有本地 implementation branches；PR 5 Personal／rolling compatibility及 PR 6 Personal成功／reaction coexistence子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -803,7 +803,8 @@ Command table：
 - `[IMPLEMENTED — automated]` Message backend只重用已協商的real send ACK與bot-owned edit／delete；能力缺失或有效hello前不得optimistic啟用。Unified與Standalone使用相同Core-facing backend語意。
 - `[IMPLEMENTED — automated]` 每個turn最多一個status activity；batched turn以最後一則event的authenticated origin為anchor。Terminal PUT先於final content，完整delivery後才DELETE；初始POST ambiguous時不fresh-send。
 - `[IMPLEMENTED — automated]` Additive `supports_reactions`將receipt availability與progress backend分離；reaction preview同時啟用時，每個batch event永久保留queued receipt，只有最後一則使用processing message。
-- `[LIVE PENDING]` Personal仍須驗證visible create／tool update／terminal／delete順序、error／timeout及reaction coexistence；groupChat與Team channel root／reply缺環境時維持`SKIPPED`。
+- `[LIVE VERIFIED 2026-08-08 — Personal success]` Operator確認一則Personal read-only-tool prompt只建立一則visible processing activity、收到精確指定final response、完成後status清除，且queued `👀`永久保留。Gateway依序記錄1次reaction add、status POST、terminal PUT、final POST及status DELETE；無fallback、scope／identity deny、status／delivery failure、invalid token／event或multi-consumer error，最終`active_consumers = 1`。
+- `[LIVE PENDING]` 本次只有1次PUT，未證明獨立tool-label update；Personal error／timeout／cleanup failure仍open。groupChat與Team channel root／reply缺環境時維持`SKIPPED`。
 - 決策、failure boundaries與acceptance criteria見 [Teams processing-message indicator ADR](adr/teams-processing-indicator.md)。
 
 #### PR 7 — Progressive response

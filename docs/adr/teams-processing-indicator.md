@@ -1,6 +1,6 @@
 # ADR: Teams Processing-Message Indicator
 
-- **Status:** Accepted; implemented locally, live-tenant validation pending
+- **Status:** Accepted and implemented; Personal success lifecycle live-validated, remaining live matrix pending
 - **Date:** 2026-08-07
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 6
 - **Related:**
@@ -185,6 +185,27 @@ delete ordering, a tool transition, error/timeout behavior, reaction-preview
 coexistence, and cleanup failure. Missing group/channel environments remain
 `SKIPPED`, never `PASS`.
 
+The 2026-08-08 Microsoft 365 Personal success subset passed with clean
+`e6aefb7` Gateway and Claude images:
+
+- one admitted Personal prompt requested a read-only tool action and an exact
+  final response;
+- the operator confirmed one visible processing activity completed and cleared,
+  the exact requested final response arrived, and the queued `👀` receipt
+  remained on the inbound activity;
+- Gateway recorded, in order, one reaction add, one status POST, one terminal
+  PUT, one final-content POST, and one status DELETE;
+- no typed-scope fallback, scope or identity deny, processing-status failure,
+  delivery failure, invalid-token rejection, invalid event, or multi-consumer
+  error was recorded; and
+- Gateway and Core remained healthy with matching non-empty WebSocket tokens
+  and `active_consumers = 1`.
+
+Only one PUT was recorded, so this run proves the terminal update but not a
+distinct intermediate tool-label update. Personal tool-transition,
+error/timeout, and cleanup-failure cases remain open. GroupChat, Team channel
+root, and Team channel reply remain `SKIPPED` for lack of environments.
+
 ## Implementation evidence
 
 The local PR 6 stack adds default-off config/environment resolution, internal
@@ -203,10 +224,10 @@ ambiguous initial POST without fresh-send, failed duplicate PUT without blind
 retry, delete-after-terminal ordering, default-off side-effect freedom, and
 batched receipts with message progress anchored on the final event.
 
-Microsoft 365 live acceptance remains open. Personal must verify visible
-create/update/terminal/delete ordering and reaction-preview coexistence;
-groupChat and Team channel root/reply remain `SKIPPED` until environments
-exist.
+Microsoft 365 Personal success ordering and reaction coexistence are
+live-validated as bounded above. Personal tool-transition, error/timeout, and
+cleanup-failure evidence remains open; groupChat and Team channel root/reply
+remain `SKIPPED` until environments exist.
 
 ## Consequences
 
