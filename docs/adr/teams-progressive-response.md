@@ -1,6 +1,6 @@
 # ADR: Teams Progressive Edit Response
 
-- **Status:** Implemented; Microsoft 365 Personal success and overflow subsets verified
+- **Status:** Implemented; Microsoft 365 Personal success, overflow, and restart-boundary subsets verified
 - **Date:** 2026-08-08
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
 - **Related:**
@@ -205,8 +205,8 @@ live matrix below.
 A rolling deployment paired the clean `31999aa` Claude Core image with the
 already-live `e6aefb7` Gateway. The existing processing-message and reaction
 preview opt-ins remained enabled. Core and Gateway stayed healthy with matching
-non-empty WebSocket tokens and one established Gateway consumer before and
-after all three Personal turns.
+non-empty WebSocket tokens and one Core WebSocket consumer before and
+throughout all five Personal probes.
 
 The Personal progressive-success case passed:
 
@@ -253,12 +253,38 @@ The Personal multiple-overflow case passed:
   reordering, followed by `PR7-MULTI-OVERFLOW-OK`. The processing activity
   cleared and `👀` remained.
 
+The Personal Gateway-restart boundary also passed:
+
+- after one processing POST, one placeholder POST, and twenty-eight PUTs, the
+  existing Gateway container was intentionally restarted while the turn was
+  still streaming;
+- for more than one minute after restart, Gateway received no further write
+  command, created no activity ID, and sent no fresh answer or warning activity;
+- the operator observed the expected non-durable boundary: the processing
+  activity remained, the edited placeholder stopped partway through `[14]`,
+  `PR7-ROUTE-EXPIRY-OK` never appeared in a bot response, no duplicate or
+  warning appeared, and the inbound `👀` remained; and
+- Gateway recovered healthy with exactly one Core WebSocket consumer while
+  Core and Tunnel remained running. Compose and config hashes were unchanged.
+
+A fresh Personal event after restart proved new-route recovery:
+
+- Gateway recorded one queued-reaction add, two activity POSTs, two PUTs, and
+  one status DELETE, with no rejected, unknown, failed, warning, or `429`
+  outcome; and
+- the operator observed exactly `PR7-POST-RESTART-OK`, the new processing
+  activity cleared, the new `👀` remained, and both old orphaned activities were
+  left untouched.
+
 These observations close only the Personal success, one-placeholder,
-coalescing, same-activity finalization, processing/reaction coexistence, and
-single- and multiple-overflow delivery subsets. Explicit reply, rejected and
-unknown writes, route expiry or restart, cleanup failure, and observable
-`429 Retry-After` remain open. GroupChat, Team channel root, and Team channel
-reply remain `SKIPPED` because no environment is available.
+coalescing, same-activity finalization, processing/reaction coexistence,
+single- and multiple-overflow delivery, restart-orphan, no-post-restart-write,
+and fresh-route recovery subsets. No write command occurred after the forced
+restart, so this does not exercise rejected or unknown mutation outcomes or a
+route-expired turn that resumes finalization. Explicit reply, those outcome
+branches, cleanup failure, and observable `429 Retry-After` remain open.
+GroupChat, Team channel root, and Team channel reply remain `SKIPPED` because no
+environment is available.
 
 ## Acceptance criteria
 
