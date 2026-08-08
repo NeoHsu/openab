@@ -1,6 +1,6 @@
 # ADR: Teams Progressive Edit Response
 
-- **Status:** Implemented locally; Microsoft 365 live-tenant validation pending
+- **Status:** Implemented; Microsoft 365 Personal success and single-overflow subsets verified
 - **Date:** 2026-08-08
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
 - **Related:**
@@ -198,7 +198,51 @@ Targeted Core and Unified tests cover strict config resolution, default-off and
 capability isolation, every primitive gate, the cosmetic edit state machine,
 placeholder classification, final PUT/DELETE combinations, explicit replies,
 ordered overflow, and typed failure propagation. These tests do not replace the
-live matrix below. No Microsoft 365 PR 7 case has been marked `PASS` yet.
+live matrix below.
+
+### Live validation status (2026-08-08)
+
+A rolling deployment paired the clean `31999aa` Claude Core image with the
+already-live `e6aefb7` Gateway. The existing processing-message and reaction
+preview opt-ins remained enabled. Core and Gateway stayed healthy with matching
+non-empty WebSocket tokens and one established Gateway consumer before and
+after both Personal turns.
+
+The Personal progressive-success case passed:
+
+- one authenticated read-only-tool prompt created one processing activity and
+  one real content placeholder;
+- Gateway recorded one queued-reaction add, two activity POSTs, eighteen PUTs,
+  and one status DELETE, with no extra final POST;
+- the stable content-edit portion advanced at roughly 1.95–2.06-second
+  intervals, consistent with the 1.5-second changed-display coalescing floor;
+- the operator observed one Teams activity marked `Edited`, the requested tool
+  result and complete answer in that same activity, and the exact terminal
+  marker `PR7-PERSONAL-OK`; and
+- after completion the processing activity was gone while the inbound `👀`
+  receipt remained.
+
+The Personal single-overflow case also passed:
+
+- one authenticated long-form prompt produced one processing activity, one
+  progressively edited placeholder, and exactly one overflow activity;
+- Gateway recorded one queued-reaction add, three activity POSTs in total,
+  fifty-three PUTs, and one status DELETE; forty-nine of fifty-two successive
+  aggregate edit intervals were between 1.5 and 3 seconds;
+- the final transport sequence was two PUTs, the overflow POST, then status
+  DELETE, with no rejected, unknown, failed, warning, `429`, or reaction-remove
+  outcome; and
+- the operator observed exactly two ordered content activities: `[01]` through
+  `[15]` in the edited placeholder, then `[16]` through `[22]` and
+  `PR7-OVERFLOW-OK` in the overflow activity. No marker was missing, duplicated,
+  or reordered, the processing activity cleared, and `👀` remained.
+
+These observations close only the Personal success, one-placeholder,
+coalescing, same-activity finalization, processing/reaction coexistence, and
+single-overflow subsets. Multiple-overflow ordering, explicit reply, rejected
+and unknown writes, route expiry or restart, cleanup failure, and observable
+`429 Retry-After` remain open. GroupChat, Team channel root, and Team channel
+reply remain `SKIPPED` because no environment is available.
 
 ## Acceptance criteria
 
