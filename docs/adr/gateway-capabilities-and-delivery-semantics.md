@@ -195,7 +195,7 @@ Rejecting the second consumer would be a breaking change and is deferred.
 
 ### Positive
 
-- Teams no longer inherits Telegram streaming or status behavior in Unified mode; reaction availability and processing-message selection each require their own explicit opt-in.
+- Teams no longer inherits generic Gateway or Telegram streaming/status behavior; reaction availability, processing-message selection, and progressive content each require their own explicit opt-in and capability gate.
 - Core no longer needs write-path platform allowlists such as `EDIT_RESPONSE_PLATFORMS`.
 - New platform features can be introduced additively without forcing a lockstep Core/Gateway deployment.
 - Operators and Core can identify unsupported multi-consumer topology.
@@ -230,6 +230,7 @@ Automated verification must cover:
 - second-consumer unsupported topology and disconnect decrement;
 - Unified Teams isolation from Telegram streaming settings;
 - additive reaction-support decoding and processing-message fail-closed capability selection;
+- Teams progressive-response selection only under explicit opt-in plus every required write primitive, in Standalone and Unified modes;
 - configurable 12-second ACK default.
 
 The D3 Teams channel-root/reply-chain semantics remain **externally unverified** until the Microsoft 365 live-tenant matrix in the parity requirements passes. This ADR does not waive that release gate.

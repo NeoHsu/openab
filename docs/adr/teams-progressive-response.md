@@ -1,6 +1,6 @@
 # ADR: Teams Progressive Edit Response
 
-- **Status:** Accepted for implementation; live-tenant validation pending
+- **Status:** Implemented locally; Microsoft 365 live-tenant validation pending
 - **Date:** 2026-08-08
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
 - **Related:**
@@ -172,6 +172,33 @@ permanent while content progress uses the placeholder.
 - PR 7 does not claim exactly-once delivery, crash cleanup, replay, durable
   ownership, or multi-consumer work distribution.
 - Microsoft commercial public cloud remains the only M0 cloud profile.
+
+## Implementation status (2026-08-08)
+
+The local PR 7 branch now implements the accepted contract:
+
+- `TeamsConfig` resolves `[teams].streaming` with strict `TEAMS_STREAMING`
+  fallback and keeps the default off;
+- Standalone and Unified apply one shared capability predicate before selecting
+  `StreamingMode::Edit`; generic Gateway and Telegram settings cannot opt Teams
+  in;
+- legacy adapter methods preserve Connector `Rejected` versus `Unknown` through
+  typed `WriteFailure` values, while progressive helpers consume structured
+  outcomes directly;
+- one acknowledged real-ID placeholder drives coalesced cosmetic edits and
+  authoritative finalization; the edit task is aborted and joined first;
+- same-content PUT is never retried—even when finalization aborts an in-flight
+  ACK wait—three consecutive failed changed-content writes stop cosmetic edits,
+  and every final/recovery/overflow write is ordered;
+- explicit reply and delete-plus-fresh-send recovery obey the outcome table; and
+- ambiguous placeholder POST, final PUT, recovery DELETE, or recovery POST
+  returns a typed delivery error that suppresses both router warning paths.
+
+Targeted Core and Unified tests cover strict config resolution, default-off and
+capability isolation, every primitive gate, the cosmetic edit state machine,
+placeholder classification, final PUT/DELETE combinations, explicit replies,
+ordered overflow, and typed failure propagation. These tests do not replace the
+live matrix below. No Microsoft 365 PR 7 case has been marked `PASS` yet.
 
 ## Acceptance criteria
 
