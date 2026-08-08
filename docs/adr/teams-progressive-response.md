@@ -2,7 +2,8 @@
 
 - **Status:** Implemented; Microsoft 365 Personal success, overflow,
   restart-boundary, reaction-progress, explicit-reply, route-expiry Rejected
-  recovery, and final-content ACK-loss Unknown subsets verified
+  recovery, final-content ACK-loss Unknown, and placeholder-POST ACK-loss
+  Unknown subsets verified
 - **Date:** 2026-08-08
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
 - **Related:**
@@ -211,7 +212,7 @@ reaction-progress, explicit-reply, route-expiry, and ACK-loss probes set
 `processing_indicator = "off"` while preserving streaming and reaction preview.
 Core and Gateway were healthy with matching non-empty WebSocket tokens at each
 verification checkpoint, with one Core WebSocket consumer before and after all
-nine Personal probes.
+ten Personal probes.
 
 The Personal progressive-success case passed:
 
@@ -348,16 +349,39 @@ A bounded Personal final-content ACK-loss case also passed:
   the proxy and backup were removed, Core returned to a direct connection, and
   Core and Gateway were healthy with one consumer.
 
+A bounded Personal placeholder-POST ACK-loss case also passed:
+
+- a standard-library bridge-only proxy matched only Core's fixed placeholder
+  payloads and claimed the target process-wide before forwarding it. It did not
+  persist token, request ID, channel ID, or content;
+- exactly one admitted no-tool turn recorded the queued reaction at +0.000
+  seconds, the target placeholder command at +6.625, the Microsoft content POST
+  at +6.688, and the dropped corresponding `Delivered` ACK at +7.409;
+- during a 105.810-second post-drop observation, proxy and Gateway evidence
+  showed exactly one content POST, zero PUT or DELETE, and no later content
+  command, fresh send, or warning send. Five post-target status-reaction
+  commands remained independent. There was no Connector rejection, reaction
+  rejection, `429`, no-consumer failure, WebSocket reconnect, or process error;
+- the operator screenshot showed exactly one bot placeholder rendered as `...`.
+  The requested final answer was absent from bot activities, no duplicate,
+  warning, or extra placeholder appeared, and only permanent `👀 + 😱`
+  remained after the transient reactions cleared; and
+- the original config was restored byte-for-byte by recreating only Core.
+  Gateway and Tunnel remained unchanged, the proxy and backup were removed,
+  both services were healthy, and the direct Core WebSocket consumer returned
+  to one.
+
 These observations close only the Personal success, one-placeholder,
 coalescing, same-activity finalization, processing/reaction coexistence,
 reaction-progress/streaming coexistence, explicit-reply delivered-before-delete,
 single- and multiple-overflow delivery, restart-orphan, no-post-restart-write,
 fresh-route recovery, explicit Rejected final-PUT/delete/recovery-send
-route-expiry, and final-content Delivered-ACK-loss Unknown/no-retry subsets. The
-restart case itself issued no post-restart write, while the separate bounded TTL
-and ACK-drop injections exercised explicit Rejected and one Unknown branch.
-Placeholder-POST, recovery-DELETE/POST, explicit-reply, and overflow `Unknown`
-branches, other cleanup-failure outcomes, observable `429 Retry-After`, and a
+route-expiry, final-content Delivered-ACK-loss Unknown/no-retry, and
+placeholder-POST Delivered-ACK-loss Unknown/no-retry subsets. The restart case
+itself issued no post-restart write, while the separate bounded TTL and two
+ACK-drop injections exercised explicit Rejected and two distinct Unknown
+branches. Recovery-DELETE/POST, explicit-reply, and overflow `Unknown` branches,
+other cleanup-failure outcomes, observable `429 Retry-After`, and a
 production-length turn near the default TTL remain open. GroupChat, Team channel
 root, and Team channel reply remain `SKIPPED` because no environment is
 available.
