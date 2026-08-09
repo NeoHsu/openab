@@ -294,6 +294,8 @@ pub(crate) async fn finalize_explicit_reply(
         return delivery;
     }
 
+    // Every final-content chunk is already authoritative at this point. Cleanup
+    // may leave an orphan, but it must not retry or downgrade delivered content.
     match adapter.delete_message_outcome(placeholder).await {
         WriteOutcome::Delivered { .. } => {}
         WriteOutcome::Rejected { code, .. } => {
@@ -339,24 +341,34 @@ mod tests {
             }
         }
 
+        fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+            mutex.lock().expect("recording adapter mutex poisoned")
+        }
+
+        fn pop_outcome(queue: &Mutex<VecDeque<WriteOutcome>>) -> WriteOutcome {
+            Self::lock(queue)
+                .pop_front()
+                .expect("missing queued write outcome")
+        }
+
         fn events(&self) -> Vec<String> {
-            self.events.lock().unwrap().clone()
+            Self::lock(&self.events).clone()
         }
 
         fn push_send(&self, outcome: WriteOutcome) {
-            self.sends.lock().unwrap().push_back(outcome);
+            Self::lock(&self.sends).push_back(outcome);
         }
 
         fn push_edit(&self, outcome: WriteOutcome) {
-            self.edits.lock().unwrap().push_back(outcome);
+            Self::lock(&self.edits).push_back(outcome);
         }
 
         fn push_delete(&self, outcome: WriteOutcome) {
-            self.deletes.lock().unwrap().push_back(outcome);
+            Self::lock(&self.deletes).push_back(outcome);
         }
 
         fn push_reply(&self, outcome: WriteOutcome) {
-            self.replies.lock().unwrap().push_back(outcome);
+            Self::lock(&self.replies).push_back(outcome);
         }
     }
 
@@ -375,8 +387,8 @@ mod tests {
         }
 
         async fn send_message_outcome(&self, _channel: &ChannelRef, content: &str) -> WriteOutcome {
-            self.events.lock().unwrap().push(format!("send:{content}"));
-            self.sends.lock().unwrap().pop_front().unwrap()
+            Self::lock(&self.events).push(format!("send:{content}"));
+            Self::pop_outcome(&self.sends)
         }
 
         async fn create_thread(
@@ -397,13 +409,13 @@ mod tests {
         }
 
         async fn edit_message_outcome(&self, _msg: &MessageRef, content: &str) -> WriteOutcome {
-            self.events.lock().unwrap().push(format!("edit:{content}"));
-            self.edits.lock().unwrap().pop_front().unwrap()
+            Self::lock(&self.events).push(format!("edit:{content}"));
+            Self::pop_outcome(&self.edits)
         }
 
         async fn delete_message_outcome(&self, _msg: &MessageRef) -> WriteOutcome {
-            self.events.lock().unwrap().push("delete".into());
-            self.deletes.lock().unwrap().pop_front().unwrap()
+            Self::lock(&self.events).push("delete".into());
+            Self::pop_outcome(&self.deletes)
         }
 
         async fn send_message_with_reply_outcome(
@@ -412,8 +424,8 @@ mod tests {
             content: &str,
             _reply_to_message_id: &str,
         ) -> WriteOutcome {
-            self.events.lock().unwrap().push(format!("reply:{content}"));
-            self.replies.lock().unwrap().pop_front().unwrap()
+            Self::lock(&self.events).push(format!("reply:{content}"));
+            Self::pop_outcome(&self.replies)
         }
 
         fn use_streaming(&self, _other_bot_present: bool) -> bool {
@@ -714,6 +726,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn rejected_delete_then_failed_recovery_post_is_not_retried() {
+        for (recovery, expected) in [
+            (rejected(), ProgressiveDelivery::rejected()),
+            (unknown(), ProgressiveDelivery::unknown()),
+        ] {
+            let adapter = Arc::new(RecordingAdapter::new());
+            adapter.push_edit(rejected());
+            adapter.push_delete(rejected());
+            adapter.push_send(recovery);
+            adapter.push_send(delivered("must-not-send"));
+            let erased: Arc<dyn ChatAdapter> = adapter.clone();
+
+            let result =
+                finalize_edit_placeholder(&erased, &channel(), &placeholder(), &["final".into()])
+                    .await;
+
+            assert_eq!(result, expected);
+            assert_eq!(adapter.events(), vec!["edit:final", "delete", "send:final"]);
+        }
+    }
+
+    #[tokio::test]
     async fn rejected_overflow_stops_later_chunks() {
         let adapter = Arc::new(RecordingAdapter::new());
         adapter.push_edit(WriteOutcome::Delivered { message_id: None });
@@ -792,6 +826,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn explicit_reply_overflow_failure_preserves_placeholder() {
+        for (overflow, expected) in [
+            (rejected(), ProgressiveDelivery::rejected()),
+            (unknown(), ProgressiveDelivery::unknown()),
+        ] {
+            let adapter = Arc::new(RecordingAdapter::new());
+            adapter.push_reply(delivered("reply"));
+            adapter.push_send(overflow);
+            adapter.push_send(delivered("must-not-send"));
+            let erased: Arc<dyn ChatAdapter> = adapter.clone();
+
+            let result = finalize_explicit_reply(
+                &erased,
+                &channel(),
+                &placeholder(),
+                "quoted",
+                &["first".into(), "second".into(), "third".into()],
+            )
+            .await;
+
+            assert_eq!(result, expected);
+            assert_eq!(adapter.events(), vec!["reply:first", "send:second"]);
+        }
+    }
+
+    #[tokio::test]
     async fn explicit_reply_deletes_only_after_all_chunks_deliver() {
         let adapter = Arc::new(RecordingAdapter::new());
         adapter.push_reply(delivered("reply"));
@@ -813,5 +873,28 @@ mod tests {
             adapter.events(),
             vec!["reply:first", "send:second", "delete"]
         );
+    }
+
+    #[tokio::test]
+    async fn explicit_reply_cleanup_failure_does_not_retry_or_fail_content() {
+        for cleanup in [rejected(), unknown()] {
+            let adapter = Arc::new(RecordingAdapter::new());
+            adapter.push_reply(delivered("reply"));
+            adapter.push_delete(cleanup);
+            adapter.push_delete(WriteOutcome::Delivered { message_id: None });
+            let erased: Arc<dyn ChatAdapter> = adapter.clone();
+
+            let result = finalize_explicit_reply(
+                &erased,
+                &channel(),
+                &placeholder(),
+                "quoted",
+                &["final".into()],
+            )
+            .await;
+
+            assert_eq!(result, ProgressiveDelivery::default());
+            assert_eq!(adapter.events(), vec!["reply:final", "delete"]);
+        }
     }
 }

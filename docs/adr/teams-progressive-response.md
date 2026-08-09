@@ -199,9 +199,10 @@ The local PR 7 branch now implements the accepted contract:
 
 Targeted Core and Unified tests cover strict config resolution, default-off and
 capability isolation, every primitive gate, the cosmetic edit state machine,
-placeholder classification, final PUT/DELETE combinations, explicit replies,
-ordered overflow, and typed failure propagation. These tests do not replace the
-live matrix below.
+placeholder classification, final PUT/recovery DELETE/recovery POST
+combinations, explicit-reply first/overflow failures and post-delivery cleanup
+`Rejected` or `Unknown`, ordered overflow, and typed failure propagation. These
+tests do not replace the live matrix below.
 
 ### Live validation status (2026-08-08 to 2026-08-09)
 
