@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator及 PR 7 progressive edit response已有implementation branches；reaction preview Personal baseline／stall mapping、PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence，以及PR 7 Personal progressive成功、single-及multiple-overflow、restart-boundary、reaction-progress、explicit-reply、route-expiry Rejected-recovery及final-content／placeholder-POST ACK-loss Unknown子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6／PR 7完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator及 PR 7 progressive edit response已有implementation branches；PR 8 metadata-first attachment ingress ADR已定案；reaction preview Personal baseline／stall mapping、PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence，以及PR 7 Personal progressive成功、single-及multiple-overflow、restart-boundary、reaction-progress、explicit-reply、route-expiry Rejected-recovery及final-content／placeholder-POST ACK-loss Unknown子矩陣已通過live驗證，PR 3／PR 4／reaction preview／PR 5／PR 6／PR 7完整上線前仍須通過剩餘 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -21,6 +21,7 @@
 - [Teams public-preview message reactions ADR](adr/teams-message-reactions-preview.md)
 - [Teams typed scope and mention routing ADR](adr/teams-typed-scope-and-mention-routing.md)
 - [Teams processing-message indicator ADR](adr/teams-processing-indicator.md)
+- [Teams metadata-first attachment ingress ADR](adr/teams-attachment-ingress.md)
 - [Multi-platform adapters ADR](adr/multi-platform-adapters.md)
 - [Review Contract](review-contract.md)
 
@@ -548,10 +549,11 @@ Personal file support 需使用 `supportsFiles = true` 的獨立 manifest profil
 
 ### 12.2 Trust-before-fetch
 
-PR 8 前必須新增 attachment ingress ADR，並在下列方案中選一個：
+PR 8採用 [metadata-first attachment ingress ADR](adr/teams-attachment-ingress.md)：
 
-1. Core → Gateway trust policy／admission handshake；Gateway 在 download 前執行與 Core 等價的 scope／identity gate。
-2. Metadata-first event；Core gate Allow 後，再透過 opaque attachment reference要求 Gateway materialize content。
+- Gateway event只帶bounded metadata與process-local opaque reference。
+- Core完成structural、typed L2及shared L3 Allow後，才要求Gateway materialize。
+- URL、query與Microsoft credential維持Gateway-local；不複製Core trust policy。
 
 要求：
 
@@ -563,11 +565,11 @@ PR 8 前必須新增 attachment ingress ADR，並在下列方案中選一個：
 
 ### 12.3 Unified／Standalone payload transport
 
-- Unified 可使用 gateway-local bounded path。
-- Standalone 只有在明確配置 shared filesystem 時可使用 `path`。
-- 非 shared filesystem deployment 必須使用有上限的 base64、filestore handle 或另一個有驗證的 transport。
-- 不得把 gateway-local path交給另一個 container的 Core。
-- WebSocket frame／event size 上限必須納入附件驗收。
+- Teams Unified與Standalone皆使用相同的bounded base64 materialization response。
+- Teams PR 8不發出gateway-local `path`，避免跨container誤讀。
+- Valid hello必須明確advertise attachment-materialization capability。
+- Core與Gateway皆須拒絕超過8 MiB的materialization／WebSocket text frame。
+- Existing `path`欄位只保留給其他明確colocated adapter。
 
 ### 12.4 Enterprise files
 
@@ -830,9 +832,9 @@ Command table：
 
 #### PR 8 — Graph-free inbound attachments
 
-- 先完成 attachment ingress ADR。
+- Metadata-first attachment ingress ADR已完成。
 - Inline image、personal file、attachment-only event。
-- Strict download policy與 mode parity。
+- Opaque materialization reference、strict download policy與 mode parity。
 
 #### PR 9 — Teams formatting 與長訊息
 
