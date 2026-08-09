@@ -315,14 +315,23 @@ remain unsupported without Graph.
   declared 180-second window.
 - Operator UI evidence showed one `Edited` bot activity with the exact code that
   appeared only in the image, no duplicate or warning activity, and the queued
-  `👀` receipt retained. The screenshot was inspected in place and is not stored
-  in the repository or memory. The Core `batch dispatched` info record was not
-  emitted, so that log-only signal remains `NOT OBSERVED`; it is not substituted
-  for the independent transport and UI evidence.
+  `👀` receipt retained.
+- `[LIVE VERIFIED 2026-08-10 — Personal attachment-only inline image]` A second
+  operator-approved Personal activity contained one pasted inline PNG and no
+  text or caption. It again produced exactly one post-gate
+  `materialize_attachment` command, one content send, one content edit, four
+  reaction adds, and one removal. There was no attachment, write, hello,
+  topology, reconnect, process, or late-operation error. Operator UI evidence
+  showed one `Edited` bot activity with the exact image-only code, no duplicate
+  or warning activity, and the queued `👀` receipt retained.
+- The screenshots were inspected in place and are not stored in the repository
+  or memory. Neither turn emitted the Core `batch dispatched` info record, so
+  that log-only signal remains `NOT OBSERVED`; it is not substituted for the
+  independent transport and UI evidence.
 - `[LIVE PENDING]` Personal paperclip image and UTF-8 text files require the
-  separately approved `supportsFiles = true` profile. Personal attachment-only,
-  rejected-metadata, and default-off cases remain open. GroupChat and channel
-  inline-image cases remain `SKIPPED` until environments are available.
+  separately approved `supportsFiles = true` profile. Personal rejected-metadata
+  and default-off cases remain open. GroupChat and channel inline-image cases
+  remain `SKIPPED` until environments are available.
 
 ## Consequences
 

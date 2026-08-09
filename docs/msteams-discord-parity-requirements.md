@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator、PR 7 progressive edit response及 PR 8 metadata-first attachment ingress已有implementation branches；reaction preview Personal baseline／stall mapping、PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence、PR 7 Personal progressive與ambiguity子矩陣，以及PR 8 Personal inline-image／text-plus-attachment子矩陣已通過live驗證，PR 3–PR 8完整上線前仍須通過各自剩餘的 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator、PR 7 progressive edit response及 PR 8 metadata-first attachment ingress已有implementation branches；reaction preview Personal baseline／stall mapping、PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence、PR 7 Personal progressive與ambiguity子矩陣，以及PR 8 Personal inline-image／text-plus-attachment／attachment-only子矩陣已通過live驗證，PR 3–PR 8完整上線前仍須通過各自剩餘的 Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -834,8 +834,9 @@ Command table：
 
 - `[IMPLEMENTED — automated]` Metadata-first opaque reference、trust-before-fetch、strict manual-redirect download、bounded Standalone／Unified base64 envelope、single-consumer capability gate及mode parity已有regression coverage。
 - `[LIVE VERIFIED 2026-08-10 — Personal inline image with text]` Canonical `9bf9d7f` Core與Gateway皆啟用attachment ingress；一個operator-approved Personal activity只產生1次post-gate `materialize_attachment`、1次content send及1次content edit，另有4次reaction add與1次remove。沒有attachment／write／hello／topology／reconnect／process error，180秒window後亦無late operation。Operator UI證據確認恰好一則`Edited` bot activity回覆圖片中才出現的預期碼，無duplicate／warning，且queued `👀`保留；截圖未存入repository或memory。
-- `[NOT OBSERVED 2026-08-10]` Core未emit `batch dispatched` info record；此log-only signal不取代已分離的transport與UI證據。
-- `[LIVE PENDING]` Personal paperclip image／UTF-8 text須另行批准`supportsFiles = true` profile；attachment-only、rejected metadata及default-off仍open。GroupChat與Team channel inline image缺環境，維持`SKIPPED`。
+- `[LIVE VERIFIED 2026-08-10 — Personal attachment-only inline image]` 第二個operator-approved Personal activity只有一張pasted inline PNG，沒有text或caption；transport再次只有1次post-gate materialization、1次content send、1次content edit、4次reaction add及1次remove，且180秒window後無late operation或error。Operator UI證據確認恰好一則`Edited` bot activity回覆圖片內的預期碼，無duplicate／warning且queued `👀`保留；截圖未存入repository或memory。
+- `[NOT OBSERVED 2026-08-10]` 兩個turn皆未emit Core `batch dispatched` info record；此log-only signal不取代已分離的transport與UI證據。
+- `[LIVE PENDING]` Personal paperclip image／UTF-8 text須另行批准`supportsFiles = true` profile；rejected metadata及default-off仍open。GroupChat與Team channel inline image缺環境，維持`SKIPPED`。
 - 決策、rolling compatibility及acceptance criteria見 [Teams metadata-first attachment ingress ADR](adr/teams-attachment-ingress.md)。
 
 #### PR 9 — Teams formatting 與長訊息
@@ -936,7 +937,7 @@ M0 release前需驗證：
 - Team channel reply to root／reply。
 - Bot send／update／delete own activity（Personal已驗證；groupChat／channel仍待環境）。
 - Opt-in bot reaction add／remove於 personal、groupChat與channel inbound activity（Personal已驗證；groupChat／channel仍待環境）。
-- Bot-only attachments：Personal inline image加text-plus-attachment已驗證；Personal paperclip image／UTF-8 text、attachment-only、rejected metadata及default-off仍待驗證，groupChat／channel inline image維持`SKIPPED`。
+- Bot-only attachments：Personal inline image、text-plus-attachment及attachment-only已驗證；Personal paperclip image／UTF-8 text、rejected metadata及default-off仍待驗證，groupChat／channel inline image維持`SKIPPED`。
 - Reaction每秒兩次限制與 `429 Retry-After`。
 - Empty或 malformed activity ID。
 - Token refresh與 key rotation。
