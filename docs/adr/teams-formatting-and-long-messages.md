@@ -1,8 +1,14 @@
 # ADR: Teams Budget-Aware Formatting and Ordered Long Messages
 
-- **Status:** Proposed
+- **Status:** Accepted for implementation
 - **Date:** 2026-08-10
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 9
+- **Contract freeze:** `PR9-RC1`
+- **Owner decision:** Accepted 2026-08-10
+- **Reviewed head:** `c80272d`
+- **Contract SHA-256:** `304e1d1d0abae08ed2e28d6aadb38e9843d92fc8c5ba4c8cd603a254206f9118`
+- **Hash range:** UTF-8 bytes from `## Review Contract` through the byte before
+  `## Consequences` in reviewed head `c80272d`
 - **Related:**
   - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
   - [Gateway capabilities and delivery semantics](gateway-capabilities-and-delivery-semantics.md)

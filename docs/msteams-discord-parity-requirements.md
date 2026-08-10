@@ -844,7 +844,7 @@ Command table：
 
 #### PR 9 — Teams formatting 與長訊息
 
-- `[ADR PROPOSED 2026-08-10]` Standalone／Unified改以Microsoft建議的
+- `[ADR ACCEPTED 2026-08-10 — PR9-RC1]` Standalone／Unified改以Microsoft建議的
   80,000 UTF-16-byte text budget；old Gateway／no-hello仍維持4,096-character
   fallback。
 - Exact budget-aware split保留UTF-8、grapheme、code fence及chunk order。
