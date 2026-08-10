@@ -588,6 +588,9 @@ M0 保留 4096-character conservative split，避免在未驗證前擴大 messag
 - 不把 Teams 約 100 KB 限制誤寫成固定 Unicode character count。
 - 驗證 Teams markdown、table 與 Adaptive Card 的差異。
 
+Budget、formatting、rolling compatibility及partial-delivery決策草案見
+[Teams budget-aware formatting and ordered long messages ADR](adr/teams-formatting-and-long-messages.md)。
+
 ## 14. Commands
 
 ### 14.1 Text command parity
@@ -841,9 +844,16 @@ Command table：
 
 #### PR 9 — Teams formatting 與長訊息
 
-- UTF-16／byte budget。
-- Chunk order／partial delivery。
-- Markdown／table rendering。
+- `[ADR PROPOSED 2026-08-10]` Standalone／Unified改以Microsoft建議的
+  80,000 UTF-16-byte text budget；old Gateway／no-hello仍維持4,096-character
+  fallback。
+- Exact budget-aware split保留UTF-8、grapheme、code fence及chunk order。
+- Required-ACK send-once／reply／overflow於第一個非Delivered outcome停止，
+  並以sanitized count回報partial delivery；POST `Unknown`不retry或warning-send。
+- Teams維持`textFormat = markdown`；text-only table預設使用既有code fallback，
+  Adaptive Cards另案。
+- 決策與Review Contract草案見
+  [Teams budget-aware formatting and ordered long messages ADR](adr/teams-formatting-and-long-messages.md)。
 
 #### PR 10 — Text command parity
 
