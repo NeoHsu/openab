@@ -1,6 +1,6 @@
 # ADR: Teams Budget-Aware Formatting and Ordered Long Messages
 
-- **Status:** Accepted for implementation
+- **Status:** Implemented; automated verification complete, live matrix pending
 - **Date:** 2026-08-10
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 9
 - **Contract freeze:** `PR9-RC1`
@@ -212,6 +212,31 @@ to retry the same body or silently change the limit during the turn.
 - The feature does not claim exactly-once delivery, crash replay, durable
   ownership, or multi-consumer work distribution.
 - Microsoft commercial public cloud remains the only supported Teams profile.
+
+## Implementation status (2026-08-10)
+
+PR 9 now implements the frozen `PR9-RC1` contract:
+
+- Core maps all four existing `MessageLimit` variants into one exact budget
+  splitter while retaining the character-limit compatibility wrapper.
+- UTF-8, UTF-16, grapheme, whitespace, newline, and fenced-code accounting are
+  measured in the selected unit; an impossible scalar budget fails before a
+  final-content write.
+- Standalone and an available Unified Teams adapter advertise
+  `utf16_bytes = 80_000`; old Gateway, no-hello, and unavailable Unified paths
+  keep the 4,096-character fallback.
+- Required-ACK send-once, explicit reply, progressive overflow, and recovery
+  share ordered delivery helpers. The first non-delivered outcome stops later
+  chunks, and failure metadata contains only bounded counts and a sanitized
+  code.
+- Teams continues to send text-only `textFormat = markdown`; table conversion
+  occurs before exact splitting and Teams does not claim native tables.
+
+The local regression gate passed 795 Core library tests (with the documented
+pre-existing `/bin/false` case skipped), 466 Gateway library tests, and 48
+Unified binary tests. Core, Gateway, and Unified Clippy passed with
+`-D warnings`. These automated results do not close the Microsoft 365 live
+matrix.
 
 ## Verification
 

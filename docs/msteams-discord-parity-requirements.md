@@ -844,15 +844,23 @@ Command table：
 
 #### PR 9 — Teams formatting 與長訊息
 
-- `[ADR ACCEPTED 2026-08-10 — PR9-RC1]` Standalone／Unified改以Microsoft建議的
-  80,000 UTF-16-byte text budget；old Gateway／no-hello仍維持4,096-character
-  fallback。
-- Exact budget-aware split保留UTF-8、grapheme、code fence及chunk order。
-- Required-ACK send-once／reply／overflow於第一個非Delivered outcome停止，
-  並以sanitized count回報partial delivery；POST `Unknown`不retry或warning-send。
-- Teams維持`textFormat = markdown`；text-only table預設使用既有code fallback，
+- `[IMPLEMENTED — automated]` Standalone及可用的Unified Teams adapter改以
+  Microsoft建議的80,000 UTF-16-byte text budget；old Gateway、no-hello及
+  unavailable Unified仍維持4,096-character fallback。
+- `[IMPLEMENTED — automated]` Exact budget-aware split保留valid UTF-8、
+  grapheme、newline／whitespace preference、language-tagged code fence及chunk
+  order；無法容納單一scalar時在final-content write前fail closed。
+- `[IMPLEMENTED — automated]` Required-ACK send-once／reply／progressive
+  overflow／recovery於第一個非Delivered outcome停止，以bounded sanitized
+  count回報partial delivery；POST `Unknown`不retry、cleanup、fresh-send或
+  warning-send。
+- `[IMPLEMENTED — automated]` Teams維持`textFormat = markdown`；text-only
+  table先套用既有code／bullets fallback再split，`off`仍是明確operator bypass；
   Adaptive Cards另案。
-- 決策與Review Contract草案見
+- `[LIVE PENDING]` Personal ASCII／BMP／emoji boundary、long code fence、table
+  fallback、ordered multi-chunk及intermediate failure／ACK-loss仍需逐事件批准；
+  GroupChat與Team channel缺環境時維持`SKIPPED`。
+- 決策、frozen Review Contract及acceptance criteria見
   [Teams budget-aware formatting and ordered long messages ADR](adr/teams-formatting-and-long-messages.md)。
 
 #### PR 10 — Text command parity
