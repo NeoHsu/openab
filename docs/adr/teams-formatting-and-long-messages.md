@@ -1,6 +1,6 @@
 # ADR: Teams Budget-Aware Formatting and Ordered Long Messages
 
-- **Status:** Implemented; automated verification complete; Personal live subset verified
+- **Status:** Implemented; automated verification and frozen-contract Personal live acceptance complete
 - **Date:** 2026-08-10
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 9
 - **Contract freeze:** `PR9-RC1`
@@ -258,10 +258,30 @@ Unknown and `batch dispatched` records, so those log-only markers remain
 `NOT OBSERVED`; the independent proxy, transport, timeout, and UI evidence
 establishes the exercised Unknown branch.
 
-This evidence closes only the Personal table, mixed-Unicode long fenced-code,
-ordered overflow, and intermediate ACK-loss subsets. GroupChat and channel
-remain `SKIPPED`; a separate explicit-Rejected live injection and dedicated
-single-unit BMP/emoji boundary fixtures remain open.
+A final deterministic Personal fixture supplied 239,964 UTF-16 bytes spanning
+ASCII, BMP, and supplementary-plane emoji. Core produced four budget-compliant
+content chunks. The transport sequence was placeholder POST, final PUT, one
+delivered overflow POST, one rejected overflow POST, and the existing single
+Rejected-warning POST. Microsoft explicitly rejected zero-based chunk 2 as
+`message_too_large`; Core reported 2 of 4 chunks delivered, did not send chunk
+3, and made no retry, DELETE, or cleanup write during a 592-second quiet window.
+Teams UI showed the session-reset notice, ASCII begin/end markers, the permanent
+queued receipt, and the accurate partial-delivery warning. The BMP and emoji end
+markers were absent, as required after the rejected middle chunk.
+
+This direct 413 closes the explicit-Rejected branch and confirms ordered
+stop-on-Rejected behavior plus sanitized partial-delivery reporting. It does
+not prove successful pure-BMP or pure-emoji near-limit delivery. Exact BMP and
+supplementary-scalar accounting remains covered by deterministic automated
+tests. Because the frozen contract explicitly accepts that the 80,000-byte
+target may receive a 413 and directs maintainers to revisit headroom only after
+direct 413 evidence, successful single-unit live boundaries are a focused
+headroom follow-up rather than a new PR 9 blocker.
+
+The frozen-contract Personal evidence now covers table fallback, mixed-Unicode
+long fenced code, ordered overflow, intermediate ACK-loss `Unknown`, and an
+explicit intermediate `Rejected`. GroupChat and channel remain `SKIPPED` until
+suitable environments exist.
 
 ## Verification
 
@@ -287,13 +307,15 @@ Automated verification must cover:
 - no regressions in existing character-based Discord/Slack splitting or Teams
   progressive ambiguity tests.
 
-Further Microsoft 365 live acceptance remains one approved event at a time.
-Personal table fallback, mixed ASCII/BMP/emoji long fenced-code presentation,
-ordered multi-chunk display, and an intermediate overflow ACK-loss case are
-verified as described above. Dedicated single-unit BMP/emoji boundaries and an
-explicit intermediate rejection remain open. GroupChat and channel remain
-`SKIPPED` until environments exist. Build, deployment, proxy injection, and
-every live event each require separate authorization.
+Microsoft 365 Personal evidence verifies table fallback, mixed
+ASCII/BMP/emoji long fenced-code presentation, ordered multi-chunk display,
+intermediate overflow ACK-loss `Unknown`, and explicit
+`message_too_large` rejection with no later chunk. Successful near-limit
+pure-BMP and pure-emoji delivery is retained as a headroom follow-up because
+the direct 413 is an accepted residual risk, not an unmet frozen acceptance
+criterion. GroupChat and channel remain `SKIPPED` until environments exist.
+Build, deployment, proxy injection, and every future live event each require
+separate authorization.
 
 ## Review Contract
 

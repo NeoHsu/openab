@@ -879,9 +879,19 @@ Command table：
   artifacts為0。Runtime `RUST_LOG`未啟用Core info／warn，因此Unknown及
   `batch dispatched` log markers為`NOT OBSERVED`；proxy、required-ACK timeout、
   zero post-target content及UI證據共同關閉此分支。
-- `[LIVE PENDING]` Dedicated single-unit BMP／emoji boundaries及explicit
-  intermediate Rejected injection仍open；GroupChat與Team channel缺環境時維持
-  `SKIPPED`。兩次模型生成的long fixture被agent拒絕，均未計入acceptance。
+- `[LIVE VERIFIED 2026-08-12 — Personal explicit intermediate Rejected]`
+  Canonical OpenAB binary搭配offline deterministic fixture產生239,964
+  UTF-16-byte ASCII／BMP／emoji response。Core先建立4個budget-compliant content
+  chunks；transport為placeholder POST、final PUT、第一個overflow POST、被Microsoft
+  以`message_too_large`拒絕的第二個overflow POST，以及既有單一Rejected warning
+  POST。UI顯示ASCII begin／end、永久`👀`及`delivered 2 of 4 chunks; stopped at
+  chunk 2` warning；BMP／emoji end markers未出現。592秒quiet window內無後續chunk、
+  retry、DELETE或cleanup。這完成explicit Rejected及partial-delivery live gate。
+- `[FOLLOW-UP — accepted headroom risk]` 純BMP／純emoji近80,000-byte成功送達仍未
+  live證明；exact single-unit accounting已有automated coverage。Frozen contract明確
+  接受80,000-byte activity仍可能413，並要求direct 413後再評估headroom，因此不把
+  這兩個成功邊界擴成PR 9 blocker。GroupChat與Team channel缺環境時維持`SKIPPED`。
+  兩次模型生成的long fixture被agent拒絕，均未計入acceptance。
 - 決策、frozen Review Contract及acceptance criteria見
   [Teams budget-aware formatting and ordered long messages ADR](adr/teams-formatting-and-long-messages.md)。
 

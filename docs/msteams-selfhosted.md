@@ -31,6 +31,10 @@ tables = "code" # default; Teams text-only activities do not render Markdown tab
 `tables = "code"` keeps tables readable as aligned fenced text before applying
 Teams' 80,000 UTF-16-byte message budget. Use `"bullets"` for a linear fallback;
 `"off"` intentionally sends raw pipes and does not claim native table rendering.
+Microsoft's limit is approximate: even a chunk within this text budget can be
+explicitly rejected as `message_too_large` because the activity envelope also
+contributes to platform sizing. OpenAB preserves already delivered prefix
+chunks, stops before the suffix, and does not retry the rejected POST.
 
 Set `TEAMS_APP_ID` and `TEAMS_APP_SECRET` on the container. No `[gateway]` needed.
 
