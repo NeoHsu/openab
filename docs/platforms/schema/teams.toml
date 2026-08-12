@@ -254,9 +254,13 @@ pr = ""
 
 [[openab_features]]
 feature = "slash_commands"
-status = "implemented"
-note = "`/reset` and `/cancel` are parsed from message text by core's gateway loops (WS path + unified `process_gateway_event`); no native Teams slash protocol needed."
-source = ["crates/openab-core/src/gateway.rs#process_gateway_event"]
+status = "partial"
+note = "Teams delivers classic bot command-menu selections as ordinary message text. Core currently intercepts `/reset`, `/cancel`, `/models`, `/agents`, and the `/model`/`/agent` compatibility forms in both Gateway loops; `/cancel-all`, `/usage`, a shared semantic service, outcome-aware Standalone response delivery, and manifest command-list examples are proposed in the PR 10 ADR. `/usage` must remain private-surface-only because Teams group/channel replies are not ephemeral."
+source = [
+  "crates/openab-core/src/gateway.rs#process_gateway_event",
+  "crates/openab-core/src/gateway.rs#handle_config_command",
+  "docs/adr/teams-text-command-parity.md",
+]
 pr = ""
 
 [[openab_features]]

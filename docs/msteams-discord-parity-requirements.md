@@ -897,10 +897,23 @@ Command table：
 
 #### PR 10 — Text command parity
 
-- Platform-neutral command service。
-- Core command set。
-- Manifest command menu。
-- Adaptive Cards另案。
+- `[PROPOSED — contract not frozen]` 將`/models`、`/agents`、`/cancel`、
+  `/reset`、`/cancel-all`及`/usage`收斂至platform-neutral Core command service；
+  Discord保留ephemeral/select-menu presentation，Teams使用普通text activity。
+- Teams command必須在Bot Framework validation、typed L2、L3 identity及
+  authenticated recipient-mention cleanup後才執行；recognized command不得進agent、
+  建session、materialize attachment、進dispatcher或啟動progress lifecycle。
+- `/usage`只允許Discord ephemeral interaction或authenticated typed Teams Personal
+  scope；groupChat、channel及無typed privacy proof的舊event不得查詢或公開帳務資料。
+- Standalone WS reader以spawned bounded task執行／回覆command，避免等待由同一reader
+  dispatch的required ACK；Unified與Standalone共用parser、execution與result semantics，
+  不新增Gateway protocol field或version。
+- Manifest v1.25範例採classic `bots[].commandLists[]`：Personal列六個command，
+  Team／groupChat省略`/usage`。不啟用尚未建模的targeted-message slash trigger；
+  app package安裝／升級仍需operator另行執行。
+- `/remind`、`/auth`、`/export`、Adaptive Cards、`invoke`、targeted messages、Graph、
+  RSC及delegated token皆另案。Contract draft見
+  [Teams text command parity ADR](adr/teams-text-command-parity.md)。
 
 ### Milestone 2 — Proactive messaging
 
