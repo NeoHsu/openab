@@ -130,7 +130,7 @@ pr = ""
 [[openab_features]]
 feature = "message_split"
 status = "implemented"
-note = "Standalone and an available Unified Teams adapter advertise an exact 80,000 UTF-16-byte text budget; old Gateway, no-hello, and unavailable Unified paths keep the 4096-character fallback. Core applies table rendering before exact unit-aware splitting, balances fenced code blocks, and delivers required-ACK chunks sequentially until the first Rejected or Unknown outcome. Automated coverage passes; Microsoft 365 long-message presentation remains live-pending."
+note = "Standalone and an available Unified Teams adapter advertise an exact 80,000 UTF-16-byte text budget; old Gateway, no-hello, and unavailable Unified paths keep the 4096-character fallback. Core applies table rendering before exact unit-aware splitting, balances fenced code blocks, and delivers required-ACK chunks sequentially until the first Rejected or Unknown outcome. Automated coverage passes. Microsoft 365 Personal live evidence verifies the default table fallback, an 82,020-UTF-16-byte mixed-Unicode fenced response split into three balanced activities, and stop-after-target behavior when a middle overflow Delivered ACK is withheld; dedicated single-unit boundaries, explicit Rejected, GroupChat, and channel remain open."
 source = [
   "crates/openab-core/src/format.rs#split_message_with_budget",
   "crates/openab-core/src/adapter.rs#stream_prompt_blocks",

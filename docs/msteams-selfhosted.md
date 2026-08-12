@@ -64,7 +64,7 @@ If all four typed fields are omitted, Core logs and preserves the legacy convers
 
 `processing_indicator = "message"` is a separate, default-off UX opt-in. It creates at most one processing activity per admitted turn, updates that same real activity ID for tool/terminal states, and deletes it only after complete final delivery. It neither enables streaming nor requires Graph/RSC. In Standalone mode, Core enables it only after Gateway advertises the required send/edit/delete ACK and command-target capabilities.
 
-`streaming = true` is an independent, default-off content opt-in. Core creates at most one real placeholder and coalesces bot-owned PUT updates every 1.5 seconds. Standalone requires a valid hello with required send/edit/delete ACKs, real target IDs, and placeholder support; otherwise it remains send-once. Generic Gateway or Telegram streaming settings do not enable Teams. Unknown POST/PUT/DELETE outcomes are never retried or converted into a fresh final activity. No Graph/RSC grant is required. Microsoft 365 live validation remains pending.
+`streaming = true` is an independent, default-off content opt-in. Core creates at most one real placeholder and coalesces bot-owned PUT updates every 1.5 seconds. Standalone requires a valid hello with required send/edit/delete ACKs, real target IDs, and placeholder support; otherwise it remains send-once. Generic Gateway or Telegram streaming settings do not enable Teams. Unknown POST/PUT/DELETE outcomes are never retried or converted into a fresh final activity. No Graph/RSC grant is required. Microsoft 365 Personal live evidence covers ordinary progressive delivery, balanced long fenced-code overflow, and stop-on-Unknown for a middle overflow ACK loss; GroupChat, channel, and the remaining failure branches are not implied.
 
 ### User Trust (`[teams]` section)
 
@@ -366,7 +366,7 @@ Azure Portal → your bot → **Configuration** → **Messaging endpoint**: `htt
 
 - **Reactions** — outbound status reactions are disabled by default and must be explicitly enabled; inbound `messageReaction` events are still ignored
 - **Thread replies** — all messages in a personal chat or channel share one agent session
-- **Progressive edits** — implemented behind default-off `[teams].streaming`; Microsoft 365 live validation remains pending
+- **Progressive edits** — implemented behind default-off `[teams].streaming`; Personal live subsets are verified, while GroupChat, channel, and remaining failure branches stay pending
 
 ## Environment Variables
 

@@ -1,6 +1,6 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator、PR 7 progressive edit response及 PR 8 metadata-first attachment ingress已有implementation branches；reaction preview Personal baseline／stall mapping、PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence、PR 7 Personal progressive與ambiguity子矩陣，以及PR 8 Personal inline-image／text-plus-attachment／attachment-only子矩陣已通過live驗證，PR 3–PR 8完整上線前仍須通過各自剩餘的 Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator、PR 7 progressive edit response、PR 8 metadata-first attachment ingress及PR 9 budget-aware formatting已有implementation branches；reaction preview Personal baseline／stall mapping、PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence、PR 7 Personal progressive與ambiguity子矩陣、PR 8 Personal inline-image子矩陣，以及PR 9 Personal table／long fenced-code／ordered overflow／ACK-loss子矩陣已通過live驗證，各PR完整上線前仍須關閉其餘Microsoft 365 live-tenant gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -857,9 +857,31 @@ Command table：
 - `[IMPLEMENTED — automated]` Teams維持`textFormat = markdown`；text-only
   table先套用既有code／bullets fallback再split，`off`仍是明確operator bypass；
   Adaptive Cards另案。
-- `[LIVE PENDING]` Personal ASCII／BMP／emoji boundary、long code fence、table
-  fallback、ordered multi-chunk及intermediate failure／ACK-loss仍需逐事件批准；
-  GroupChat與Team channel缺環境時維持`SKIPPED`。
+- `[LIVE VERIFIED 2026-08-11 — Personal table fallback]` 一個operator-approved
+  Personal event只產生一則bot activity；transport為一個content POST及兩個PUT，
+  無DELETE、duplicate、Rejected、Unknown或warning。Operator截圖確認Teams將
+  `Name／Value`、`alpha／1`及`beta／2`依序顯示為aligned fenced-code fallback，
+  而非native table；永久queued `👀`保留，截圖未存入repository或memory。
+- `[LIVE VERIFIED 2026-08-11 — Personal deterministic long fenced code]`
+  Temporary offline ACP fixture在canonical OpenAB binary hash不變的Core image中
+  產生82,020 UTF-16-byte response。Transport依序為placeholder POST、final PUT及
+  兩個overflow POST；Teams UI顯示三個平衡code-block activities，ASCII body、
+  `你🙂`尾端及begin／middle／end markers順序正確，無DELETE、duplicate、
+  Rejected、Unknown或delivery failure，永久`👀`保留。
+- `[LIVE VERIFIED 2026-08-12 — Personal intermediate overflow ACK-loss Unknown]`
+  Process-wide one-shot private-bridge proxy只匹配第二個marker-bearing overflow
+  POST。Microsoft已Delivered該target chunk，但對Core的Delivered ACK被單次丟棄；
+  transport只有placeholder POST、final PUT及target POST，target後content command
+  為0，沒有suffix POST、retry、DELETE、cleanup或warning。Operator截圖確認UI只
+  有delivered prefix及`PR9-ACK-DROP-TARGET`，`PR9-ACK-SUFFIX-MUST-NOT-APPEAR`
+  與`PR9-ACK-END`均不存在，無duplicate且永久`👀`保留。其後config byte-exact
+  還原、只recreate Core，Gateway／Tunnel未重建，direct consumer恢復為1且proxy
+  artifacts為0。Runtime `RUST_LOG`未啟用Core info／warn，因此Unknown及
+  `batch dispatched` log markers為`NOT OBSERVED`；proxy、required-ACK timeout、
+  zero post-target content及UI證據共同關閉此分支。
+- `[LIVE PENDING]` Dedicated single-unit BMP／emoji boundaries及explicit
+  intermediate Rejected injection仍open；GroupChat與Team channel缺環境時維持
+  `SKIPPED`。兩次模型生成的long fixture被agent拒絕，均未計入acceptance。
 - 決策、frozen Review Contract及acceptance criteria見
   [Teams budget-aware formatting and ordered long messages ADR](adr/teams-formatting-and-long-messages.md)。
 

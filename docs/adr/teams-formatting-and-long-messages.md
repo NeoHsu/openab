@@ -1,6 +1,6 @@
 # ADR: Teams Budget-Aware Formatting and Ordered Long Messages
 
-- **Status:** Implemented; automated verification complete, live matrix pending
+- **Status:** Implemented; automated verification complete; Personal live subset verified
 - **Date:** 2026-08-10
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 9
 - **Contract freeze:** `PR9-RC1`
@@ -213,7 +213,7 @@ to retry the same body or silently change the limit during the turn.
   ownership, or multi-consumer work distribution.
 - Microsoft commercial public cloud remains the only supported Teams profile.
 
-## Implementation status (2026-08-10)
+## Implementation status (2026-08-12)
 
 PR 9 now implements the frozen `PR9-RC1` contract:
 
@@ -235,8 +235,33 @@ PR 9 now implements the frozen `PR9-RC1` contract:
 The local regression gate passed 795 Core library tests (with the documented
 pre-existing `/bin/false` case skipped), 466 Gateway library tests, and 48
 Unified binary tests. Core, Gateway, and Unified Clippy passed with
-`-D warnings`. These automated results do not close the Microsoft 365 live
-matrix.
+`-D warnings`.
+
+A controlled Microsoft 365 Personal subset subsequently passed against canonical
+`linux/amd64` PR 9 Core and Gateway binaries. One table event rendered the
+default aligned fenced-code fallback in a single activity. A deterministic,
+offline ACP fixture then supplied an 82,020-UTF-16-byte fenced response; Teams
+showed three ordered, balanced code-block activities with the ASCII body,
+BMP-plus-supplementary tail, and permanent queued receipt intact. The fixture
+changed only the ACP response source; the canonical OpenAB binary hash remained
+unchanged.
+
+A separate one-shot bridge probe targeted the middle overflow POST of a
+162,038-UTF-16-byte three-chunk fixture. Microsoft delivered the target chunk,
+its Delivered ACK alone was withheld from Core, and the following observation
+window contained zero content commands: no suffix POST, retry, DELETE, cleanup,
+or warning activity. Teams UI showed only the delivered prefix and target
+marker; the suffix and end markers were absent. The direct Gateway connection
+was then restored byte-for-byte, with Gateway and Tunnel containers unchanged
+and all temporary proxy artifacts removed. Runtime filtering hid the Core
+Unknown and `batch dispatched` records, so those log-only markers remain
+`NOT OBSERVED`; the independent proxy, transport, timeout, and UI evidence
+establishes the exercised Unknown branch.
+
+This evidence closes only the Personal table, mixed-Unicode long fenced-code,
+ordered overflow, and intermediate ACK-loss subsets. GroupChat and channel
+remain `SKIPPED`; a separate explicit-Rejected live injection and dedicated
+single-unit BMP/emoji boundary fixtures remain open.
 
 ## Verification
 
@@ -262,12 +287,13 @@ Automated verification must cover:
 - no regressions in existing character-based Discord/Slack splitting or Teams
   progressive ambiguity tests.
 
-Microsoft 365 live acceptance is separate and requires one approved event at a
-time. Personal scope should verify ASCII/BMP/emoji boundary cases, a balanced
-long code block, a table fallback, ordered multi-chunk display, and a controlled
-intermediate rejection or ACK-loss case. GroupChat and channel remain `SKIPPED`
-until environments exist. Build, deployment, proxy injection, and every live
-event each require separate authorization.
+Further Microsoft 365 live acceptance remains one approved event at a time.
+Personal table fallback, mixed ASCII/BMP/emoji long fenced-code presentation,
+ordered multi-chunk display, and an intermediate overflow ACK-loss case are
+verified as described above. Dedicated single-unit BMP/emoji boundaries and an
+explicit intermediate rejection remain open. GroupChat and channel remain
+`SKIPPED` until environments exist. Build, deployment, proxy injection, and
+every live event each require separate authorization.
 
 ## Review Contract
 
