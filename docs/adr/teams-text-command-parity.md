@@ -1,9 +1,12 @@
 # ADR: Teams Text Command Parity
 
-- **Status:** Proposed; review contract not frozen
+- **Status:** Accepted; review contract frozen
 - **Date:** 2026-08-13
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 10
-- **Contract draft:** `PR10-RC1-draft`
+- **Contract revision:** `PR10-RC1`
+- **Reviewed head:** `aaa683ce05f35ba801c2339332231c1dffcd72b9`
+- **Frozen contract SHA-256:** `94c5df66aeabda9b44a0fc28ebe12ec1d897c3cc437b64285e5aaa1f8028ccf4`
+- **Frozen by:** owner approval on 2026-08-13
 - **Design baseline:** `86ec267b41fc31dbab82f65a555b154a168eac37`
 - **Related:**
   - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
