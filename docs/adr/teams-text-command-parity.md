@@ -32,7 +32,7 @@ The first parity set is:
 - `/cancel-all`
 - `/usage`
 
-The implementation is currently split across platform entry points:
+At the reviewed design baseline, the implementation was split across platform entry points:
 
 | Command | Discord native interaction | Gateway text path |
 | --- | --- | --- |
@@ -289,6 +289,44 @@ session, including a supported `/usage` backend and command responses that do
 not reach the agent. GroupChat and Team channel command-menu discovery and
 structured-mention routing remain `SKIPPED` when suitable environments or an
 approved app-package upgrade are unavailable.
+
+## Implementation Status
+
+Local runtime implementation is complete. `crates/openab-core/src/commands.rs`
+owns exact parsing, semantic execution, validated configuration mutation,
+private-surface usage policy, bounded errors, and text rendering. Discord native
+interactions retain ephemeral components and usage embeds while calling that
+service after explicit admission. Both Gateway paths intercept commands after
+trust and structured mention handling but before attachment or dispatch work;
+the Standalone reader spawns tracked command delivery and uses negotiated write
+outcomes. Dispatcher-internal keys are length-prefixed so native IDs containing
+`:` cannot alias another thread or sender lane during `/reset` or `/cancel-all`.
+
+The schema-validated v1.25 example is
+[`../platforms/examples/teams-manifest-v1.25.json`](../platforms/examples/teams-manifest-v1.25.json).
+Its Personal command list contains all six commands; Team/groupChat omits
+`/usage`. The fixture contains no targeted-message fields or new permissions.
+
+Final local verification passed:
+
+- Core: 565 no-default, 769 default, and 574 no-default plus `acp-mcp` tests;
+- Unified: 48 tests;
+- Gateway Teams: 377 unit plus 2 config-conformance tests;
+- platform-schema: 4 unit, 8 conformance, and 3 offline Teams manifest tests;
+- Clippy with `-D warnings`: Core no-default/default, default plus Unified,
+  Gateway Teams, and platform-schema; and
+- changed-line rustfmt, JSON/TOML parsing, frozen-contract hash, links, LSP,
+  security diagnostics, and `git diff --check`.
+
+The Core totals exclude only the pre-existing
+`secrets::tests::resolve_exec_nonzero_exit` fixture: this macOS environment has
+no `/bin/false`, and the isolated unchanged test fails before exercising a
+non-zero exit. No-default Unified Clippy remains blocked by five pre-existing
+feature-gating warnings in unmodified `src/main.rs` and `src/ctl.rs`; the
+shipping default-plus-Unified combination passes. No image build, SSH,
+deployment, tenant package change, live event, push, or PR creation was
+performed. Microsoft 365 live acceptance remains pending separate
+authorization.
 
 ## Review Contract
 

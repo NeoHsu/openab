@@ -2,10 +2,10 @@
 
 OpenAB registers Discord slash commands for session control and agent management. Most work in both guild threads and DMs — the exception is `/auth`, which is **DM-only** for security (see [`/auth`](#auth) below).
 
-Gateway platforms also have a partial plain-text command surface. Teams PR 10
-will consolidate the first six parity commands behind one Core service; its
-[contract](adr/teams-text-command-parity.md) is proposed but not yet frozen or
-implemented.
+The first six session/configuration commands share one Core semantic service.
+Discord keeps native ephemeral interactions; Gateway platforms receive
+boundary-valid plain-text commands after their normal trust gates. See the
+[frozen Teams contract](adr/teams-text-command-parity.md).
 
 ## Commands
 
@@ -29,8 +29,8 @@ Discord native interaction responses are **ephemeral** — only the user who inv
 |----------|-----------|-------|
 | Discord (guild threads) | ✅ | Native commands registered globally; ephemeral responses |
 | Discord (DMs) | ✅ | Native commands registered globally; may take time to propagate |
-| Teams | ⚠️ Partial | Ordinary authenticated message text; currently `/reset`, `/cancel`, `/models`, `/agents`, `/model …`, and `/agent …`. PR 10 adds the missing core parity after contract freeze. |
-| Other Gateway platforms | ⚠️ Partial | Same existing text-command interception; platform-specific visibility applies |
+| Teams | ✅ | Ordinary authenticated message text; all six commands plus `/model …` and `/agent …`. `/usage` requires typed Personal scope. |
+| Other Gateway platforms | ⚠️ Partial | Shared text commands are intercepted, but `/usage` fails closed because those surfaces do not yet prove private response visibility. |
 | Slack | ❌ | Slack blocks third-party slash commands in threads; see [slack.md](slack.md#slash-commands-are-not-supported-on-slack) |
 
 ## How They Work
@@ -89,11 +89,11 @@ This is equivalent to the `sessions close` + `sessions new` pattern used by [Ope
 
 ### `/usage`
 
-Queries the existing Kiro ACP usage extension for the active session. Discord
-returns an ephemeral plan and usage breakdown. The proposed Teams text command
-is Personal-only: group/channel replies are ordinary visible activities, so
-OpenAB must reject the command before querying the backend unless authenticated
-typed scope proves a Personal DM.
+Queries the existing Kiro ACP usage extension for a live session. Discord
+returns an ephemeral plan and usage breakdown. Teams permits the command only
+when authenticated typed scope proves a Personal DM; group/channel and old
+untyped events are rejected before the backend query because their replies are
+not proven private.
 
 ### `/export-thread`
 
@@ -126,9 +126,9 @@ If no parameter is provided, the **last 100 messages** are exported.
 - Specifying more than one filter returns an error.
 - Very large exports may be truncated to fit Discord's attachment size limit.
 
-## Passing CLI Commands via @mention
+## Passing Agent CLI Commands via Discord @mention
 
-In addition to slash commands, you can pass built-in CLI commands directly after an @mention:
+In Discord ordinary messages, you can pass agent-native CLI commands directly after an @mention:
 
 ```
 @MyBot /compact
@@ -136,7 +136,11 @@ In addition to slash commands, you can pass built-in CLI commands directly after
 @MyBot /model claude-sonnet-4
 ```
 
-These are forwarded as-is to the ACP session as a prompt. Any command the underlying CLI supports in its interactive mode works here. This is the recommended workaround for agents that don't expose `configOptions`.
+These Discord prompts are forwarded as-is to the ACP session. Any command the underlying CLI supports in its interactive mode works here. This is the recommended workaround for agents that don't expose `configOptions`.
+
+Gateway text surfaces reserve the boundary-valid `/model …` and `/agent …`
+compatibility forms for the broker command service; unknown slash commands such
+as `/compact` still pass through to the ACP backend.
 
 ## `/remind`
 

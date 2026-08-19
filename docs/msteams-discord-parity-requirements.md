@@ -897,22 +897,29 @@ Command table：
 
 #### PR 10 — Text command parity
 
-- `[PROPOSED — contract not frozen]` 將`/models`、`/agents`、`/cancel`、
-  `/reset`、`/cancel-all`及`/usage`收斂至platform-neutral Core command service；
-  Discord保留ephemeral/select-menu presentation，Teams使用普通text activity。
-- Teams command必須在Bot Framework validation、typed L2、L3 identity及
-  authenticated recipient-mention cleanup後才執行；recognized command不得進agent、
-  建session、materialize attachment、進dispatcher或啟動progress lifecycle。
-- `/usage`只允許Discord ephemeral interaction或authenticated typed Teams Personal
-  scope；groupChat、channel及無typed privacy proof的舊event不得查詢或公開帳務資料。
-- Standalone WS reader以spawned bounded task執行／回覆command，避免等待由同一reader
-  dispatch的required ACK；Unified與Standalone共用parser、execution與result semantics，
-  不新增Gateway protocol field或version。
-- Manifest v1.25範例採classic `bots[].commandLists[]`：Personal列六個command，
-  Team／groupChat省略`/usage`。不啟用尚未建模的targeted-message slash trigger；
-  app package安裝／升級仍需operator另行執行。
+- `[IMPLEMENTED — automated]` `/models`、`/agents`、`/cancel`、`/reset`、
+  `/cancel-all`、`/usage`及既有`/model`／`/agent`相容形式共用platform-neutral
+  parser、semantic service與bounded result；Discord保留ephemeral select／embed，
+  Teams使用ordinary text activity。
+- `[IMPLEMENTED — automated]` Gateway只在structural、typed L2、L3及authenticated
+  recipient-mention cleanup後攔截command，且早於attachment materialization、dispatcher、
+  reaction、processing與progressive lifecycle；unknown slash text仍交給ACP。
+- `[IMPLEMENTED — automated]` `/usage`只允許Discord ephemeral interaction或具valid
+  typed Personal privacy proof的Teams event。GroupChat、channel及old untyped event在backend
+  query前fail closed；usage與option值不寫入command logs。
+- `[IMPLEMENTED — automated]` Standalone reader以tracked bounded task執行command並繼續
+  dispatch required ACK；response透過outcome-aware adapter單次寫入，Delivered／Rejected／
+  Unknown皆不retry。Unified呼叫相同helper，wire protocol與capability不變。
+- `[IMPLEMENTED — automated]` Discord六個native commands及config components先通過bot、
+  DM／channel／thread、inline user allowlist及shared L3 admission，再使用相同service；
+  stale／forged config ID/value在ACP mutation前拒絕。
+- `[IMPLEMENTED — automated]` Offline schema-validated manifest v1.25範例使用classic
+  `bots[].commandLists[]`：Personal列六項，Team／groupChat省略`/usage`；未加入targeted
+  message、Graph、RSC、delegated、Adaptive Card或新permission。Tenant package仍未安裝。
+- `[LIVE PENDING]` Personal六命令與agent-bypass、GroupChat／Team channel discovery及mention
+  routing均需另行逐event授權；在此之前不宣稱Microsoft 365 live acceptance。
 - `/remind`、`/auth`、`/export`、Adaptive Cards、`invoke`、targeted messages、Graph、
-  RSC及delegated token皆另案。Contract draft見
+  RSC及delegated token皆另案。Frozen contract見
   [Teams text command parity ADR](adr/teams-text-command-parity.md)。
 
 ### Milestone 2 — Proactive messaging

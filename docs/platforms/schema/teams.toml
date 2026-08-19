@@ -254,11 +254,12 @@ pr = ""
 
 [[openab_features]]
 feature = "slash_commands"
-status = "partial"
-note = "Teams delivers classic bot command-menu selections as ordinary message text. Core currently intercepts `/reset`, `/cancel`, `/models`, `/agents`, and the `/model`/`/agent` compatibility forms in both Gateway loops; `/cancel-all`, `/usage`, a shared semantic service, outcome-aware Standalone response delivery, and manifest command-list examples are proposed in the PR 10 ADR. `/usage` must remain private-surface-only because Teams group/channel replies are not ephemeral."
+status = "implemented"
+note = "Teams delivers classic command-menu selections as ordinary message text. After structural, typed L2, L3, and authenticated mention handling, Core intercepts `/models`, `/agents`, `/cancel`, `/cancel-all`, `/reset`, `/usage`, plus the `/model` and `/agent` compatibility forms before attachment materialization or agent dispatch. Standalone response work runs outside the WebSocket reader and uses negotiated write outcomes. `/usage` calls the backend only for authenticated typed Personal scope; group, channel, and old events without privacy proof fail closed. The v1.25 example advertises all six commands in Personal and omits `/usage` from Team/groupChat without targeted-message or new permission fields."
 source = [
-  "crates/openab-core/src/gateway.rs#process_gateway_event",
-  "crates/openab-core/src/gateway.rs#handle_config_command",
+  "crates/openab-core/src/commands.rs#CommandService",
+  "crates/openab-core/src/gateway.rs#execute_gateway_command",
+  "docs/platforms/examples/teams-manifest-v1.25.json",
   "docs/adr/teams-text-command-parity.md",
 ]
 pr = ""
