@@ -7,9 +7,9 @@
   overflow／ACK-loss子矩陣，以及PR 10 Personal canonical commands／compatibility
   forms／in-flight cancel／buffered cancel-all／supported-backend `/usage`已通過live
   驗證。PR 10 manifest menu、structured mention、GroupChat及Team channel因環境不可用
-  維持`SKIPPED`。PR 11 trusted persistent conversation registry已有`PR11-RC0` proposal，
-  尚未freeze或implementation；各PR完整上線前仍須依其frozen contract處理其餘Microsoft
-  365 gate
+  維持`SKIPPED`。PR 11 trusted persistent conversation registry已有frozen `PR11-RC0`
+  contract，implementation尚未開始；各PR完整上線前仍須依其frozen contract處理其餘
+  Microsoft 365 gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -969,13 +969,14 @@ Command table：
 
 #### PR 11 — Trusted persistent conversation registry
 
-- `[PROPOSED — PR11-RC0]` [ADR](adr/teams-trusted-persistent-conversation-registry.md)
-  將persistence設為explicit path opt-in；Core只在structural、typed L2及L3 Allow後，以
-  origin event correlation要求Gateway promotion，`serviceUrl`與persistent reference仍不離開
-  Gateway。
-- Proposal涵蓋promotion／refresh／disable／authenticated uninstall revocation、versioned
-  bounded atomic JSON、`0600`／symlink／traversal safety、Standalone required response、Unified
-  parity及old-peer fail-closed。尚未freeze或implementation。
+- `[FROZEN — PR11-RC0]` [ADR](adr/teams-trusted-persistent-conversation-registry.md)
+  由owner於2026-08-19批准；reviewed head為`30a0f28552bc458773aa0938ea1f908e57881653`，
+  contract SHA-256為`1b187356bc36d10b5f1721e17ca2bc96ab905a5100d348d08907d0675fda01b4`。
+  Persistence採explicit path opt-in；Core只在structural、typed L2及L3 Allow後，以origin event
+  correlation要求Gateway promotion，`serviceUrl`與persistent reference仍不離開Gateway。
+- Frozen contract涵蓋promotion／refresh／disable／authenticated uninstall revocation、
+  versioned bounded atomic JSON、`0600`／symlink／traversal safety、Standalone required
+  response、Unified parity及old-peer fail-closed。Implementation尚未開始。
 - Proactive send、Teams cron／reminder、Graph install、durable inbox、persistent ownership及
   multi-replica store仍非PR 11 scope。
 

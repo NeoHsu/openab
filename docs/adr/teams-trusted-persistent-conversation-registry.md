@@ -1,9 +1,12 @@
 # ADR: Teams Trusted Persistent Conversation Registry
 
-- **Status:** Proposed
+- **Status:** Accepted; review contract frozen
 - **Date:** 2026-08-19
 - **Scope:** Microsoft Teams bot-only Milestone 2 / PR 11
-- **Contract revision:** `PR11-RC0` (proposal; not frozen)
+- **Contract revision:** `PR11-RC0`
+- **Reviewed head:** `30a0f28552bc458773aa0938ea1f908e57881653`
+- **Frozen contract SHA-256:** `1b187356bc36d10b5f1721e17ca2bc96ab905a5100d348d08907d0675fda01b4`
+- **Frozen by:** owner approval on 2026-08-19
 - **Implementation baseline:** `22cd4d4c4de86d29eb545ced91fb639b38a3622c`
 - **Related:**
   - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
