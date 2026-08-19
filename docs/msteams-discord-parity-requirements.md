@@ -8,8 +8,8 @@
   forms／in-flight cancel／buffered cancel-all／supported-backend `/usage`已通過live
   驗證。PR 10 manifest menu、structured mention、GroupChat及Team channel因環境不可用
   維持`SKIPPED`。PR 11 trusted persistent conversation registry已有frozen `PR11-RC0`
-  contract，implementation尚未開始；各PR完整上線前仍須依其frozen contract處理其餘
-  Microsoft 365 gate
+  contract及automated implementation，尚待separately authorized restart-persistence live
+  acceptance；各PR完整上線前仍須依其frozen contract處理其餘Microsoft 365 gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -680,6 +680,11 @@ reactions_enabled = false # opt-in Microsoft public preview
 streaming = false
 inbound_attachments = false
 
+# PR 11 persistent route authority；absent = disabled
+# conversation_registry_path = "teams/conversations.json" # relative to $HOME/.openab/
+conversation_registry_max_entries = 1000
+conversation_registry_ttl_secs = 31536000
+
 # Bounded runtime state；M0 預設已確認但保持可設定
 dedupe_ttl_secs = 600
 route_ttl_secs = 3600
@@ -699,6 +704,7 @@ Graph／RSC capability 必須逐項明確啟用。
 Backward-compatible defaults：
 
 - Processing indicator、reaction preview、streaming、attachments 預設停用。
+- Conversation registry path缺省時不讀寫file且不advertise capability。
 - Scope lists 皆空時維持 L2 open。
 - Personal／group chat 維持允許。
 - Legacy Standalone peer 未宣告 capability 時不強制 ACK。
@@ -974,9 +980,17 @@ Command table：
   contract SHA-256為`1b187356bc36d10b5f1721e17ca2bc96ab905a5100d348d08907d0675fda01b4`。
   Persistence採explicit path opt-in；Core只在structural、typed L2及L3 Allow後，以origin event
   correlation要求Gateway promotion，`serviceUrl`與persistent reference仍不離開Gateway。
-- Frozen contract涵蓋promotion／refresh／disable／authenticated uninstall revocation、
-  versioned bounded atomic JSON、`0600`／symlink／traversal safety、Standalone required
-  response、Unified parity及old-peer fail-closed。Implementation尚未開始。
+- `[IMPLEMENTED — automated]` Explicit path缺省時無file access或capability。啟用後Gateway
+  使用完整app／tenant／Bot Framework channel／conversation composite key、versioned bounded
+  atomic JSON、16 MiB cap、active／disabled／revoked state、TTL／capacity及Unix
+  `0600`／`0700`；unsafe path、symlink、corrupt／unknown／oversized store皆fail closed。
+- `[IMPLEMENTED — automated]` Core只在structural、typed L2及L3 Allow後送出不含
+  `serviceUrl`的correlated `register_conversation`。Standalone required response不阻塞reader，
+  Unified使用相同Gateway handler；old peer、unsupported topology、expired／cross-scope route
+  不寫檔且不retry。Authenticated tenant-allowed uninstall removal只revoke既有record。
+- `[PENDING — live]` 尚未在deployed canonical環境設定registry path或部署PR 11；需另行授權
+  一則trusted Personal promotion、Gateway-only recreate及sanitized generation reload，再
+  byte-exact restore。GroupChat／channel、uninstall及blocked-403 live cases維持`SKIPPED`。
 - Proactive send、Teams cron／reminder、Graph install、durable inbox、persistent ownership及
   multi-replica store仍非PR 11 scope。
 
@@ -1060,6 +1074,7 @@ M0 release前需驗證：
 - Opt-in bot reaction add／remove於 personal、groupChat與channel inbound activity（Personal已驗證；groupChat／channel仍待環境）。
 - Bot-only attachments：Personal inline image、text-plus-attachment及attachment-only已驗證；Personal paperclip image／UTF-8 text、rejected metadata及default-off仍待驗證，groupChat／channel inline image維持`SKIPPED`。
 - PR 10 text commands：Personal六個canonical commands、`/model list`、`/agent list`、in-flight `/cancel`、buffered `/cancel-all`及supported-backend `/usage`已驗證；menu／structured mention／GroupChat／Team channel維持`SKIPPED`。
+- PR 11 persistent registry：automated promotion／restart round-trip已通過；deployed Personal promotion加Gateway-only recreate仍為`PENDING`，GroupChat／channel／uninstall／blocked-403維持`SKIPPED`。
 - Reaction每秒兩次限制與 `429 Retry-After`。
 - Empty或 malformed activity ID。
 - Token refresh與 key rotation。

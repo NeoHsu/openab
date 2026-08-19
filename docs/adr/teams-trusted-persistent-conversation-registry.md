@@ -330,6 +330,48 @@ byte-exact configuration. GroupChat/channel, installation removal, and blocked
 authorization exist. Raw records and identifiers must not be retained as live
 evidence.
 
+## Implementation Status
+
+`[IMPLEMENTED — automated 2026-08-19]` The implementation remains default-off
+and adds no proactive send path. Gateway owns a new versioned registry module
+with complete composite keys, sparse trusted refresh, active/disabled/revoked
+state, one-year default retention, deterministic capacity handling, 16 MiB
+serialization cap, atomic replacement, Unix `0600`/`0700`, symlink/traversal
+rejection, and Windows `ReplaceFileW` replacement. Persisted records omit
+sender, message, activity, event, credential, and agent/session data.
+
+`[IMPLEMENTED — trust and rolling protocol]` Gateway advertises the additive
+capability only when the configured store opens safely. Core issues one
+correlated `register_conversation` command only after structural, typed L2, and
+L3 Allow; old/untyped events and denied scopes do not issue it. Standalone runs
+the required-response operation outside the WebSocket reader, and Unified calls
+the same Gateway handler. Missing capability, unsupported topology, missing or
+expired origin route, and cross-conversation correlation fail closed without
+filesystem mutation or retry.
+
+`[IMPLEMENTED — lifecycle]` A fresh trusted inbound route inserts, refreshes, or
+reactivates a record independently of command, attachment, session, or ACP
+success. Authenticated tenant-allowed `installationUpdate remove` marks an
+existing record revoked and never creates one. Two explicit blocked outcomes,
+success reset, and active non-stale lookup are implemented as the PR 12
+reconciliation interface; no ambiguous outcome changes state.
+
+Automated gates pass for Core no-default and default suites (excluding only the
+pre-existing macOS `/bin/false` fixture), the complete Gateway Teams suite,
+Unified Teams, platform-schema, config-first conformance, Helm disabled and
+explicit-registry rendering/lint, changed-line formatting, shipping-target
+Clippy, links, secret scanning, LSP, and `git diff --check`. Full Windows target
+checking is environment-blocked by the absent MinGW compiler after the Rust std
+target installed; the `ReplaceFileW` branch was separately type-checked against
+`windows-sys 0.61.2`.
+
+`[PENDING — separately authorized live acceptance]` No registry path is enabled
+on the deployed canonical PR 10 environment, and PR 11 has not been deployed.
+A future bounded test must prove sanitized promotion plus Gateway-only restart
+reload and then restore configuration. GroupChat/channel, installation removal,
+and blocked-403 live cases remain `SKIPPED` unless their required environments
+and destructive-test authorization become available.
+
 ## Review Contract
 
 This is the proposed PR-body contract. It is not frozen until the owner or a
