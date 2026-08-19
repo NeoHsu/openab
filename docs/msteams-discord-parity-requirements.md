@@ -1,6 +1,13 @@
 # Microsoft Teams 與 Discord 功能對齊需求規劃
 
-- **狀態：** PR 0–PR 4、opt-in reaction preview、PR 5 typed scope／mention routing、PR 6 processing-message indicator、PR 7 progressive edit response、PR 8 metadata-first attachment ingress及PR 9 budget-aware formatting已有implementation branches；reaction preview Personal baseline／stall mapping、PR 5 Personal／rolling compatibility、PR 6 Personal成功／reaction coexistence、PR 7 Personal progressive與ambiguity子矩陣、PR 8 Personal inline-image子矩陣，以及PR 9 Personal table／long fenced-code／ordered overflow／ACK-loss子矩陣已通過live驗證，各PR完整上線前仍須關閉其餘Microsoft 365 live-tenant gate
+- **狀態：** PR 0–PR 4、opt-in reaction preview及PR 5–PR 10已有implementation
+  branches；reaction preview Personal baseline／stall mapping、PR 5 Personal／rolling
+  compatibility、PR 6 Personal成功／reaction coexistence、PR 7 Personal progressive與
+  ambiguity子矩陣、PR 8 Personal inline-image子矩陣、PR 9 Personal formatting／ordered
+  overflow／ACK-loss子矩陣，以及PR 10 Personal canonical commands／compatibility
+  forms／in-flight cancel／buffered cancel-all／supported-backend `/usage`已通過live
+  驗證。PR 10 manifest menu、structured mention、GroupChat及Team channel因環境不可用
+  維持`SKIPPED`，各PR完整上線前仍須依其frozen contract處理其餘Microsoft 365 gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -916,8 +923,41 @@ Command table：
 - `[IMPLEMENTED — automated]` Offline schema-validated manifest v1.25範例使用classic
   `bots[].commandLists[]`：Personal列六項，Team／groupChat省略`/usage`；未加入targeted
   message、Graph、RSC、delegated、Adaptive Card或新permission。Tenant package仍未安裝。
-- `[LIVE PENDING]` Personal六命令與agent-bypass、GroupChat／Team channel discovery及mention
-  routing均需另行逐event授權；在此之前不宣稱Microsoft 365 live acceptance。
+- `[LIVE VERIFIED 2026-08-19 — Personal query commands／compatibility／agent bypass]`
+  `/models`、`/agents`、`/model list`及`/agent list`各產生一則ordinary command
+  response；UI分別顯示5個model或6個agent option且恰有一個current marker。各isolated
+  window皆無content mutation、command reaction、agent spawn、session creation、
+  attachment materialization、`Rejected`、`Unknown`或node-process增加。
+- `[LIVE VERIFIED 2026-08-19 — typed Personal usage]` `/usage`先以canonical Claude
+  backend驗證authenticated typed Personal privacy gate及bounded unsupported branch；未顯示、
+  記錄或保存真實usage value，也未進入agent。之後以canonical Core binary hash不變、只含
+  synthetic data的deterministic supported-backend fixture完成success branch。Setup event為
+  1次content send、1次final mutation及5次reaction；content-free audit記錄initialize、
+  session-new及prompt各1次。隔離的`/usage`只有1次backend query及1次ordinary content
+  send，prompt／session／node delta皆為0，且無mutation、reaction、attachment
+  materialization、`Rejected`或`Unknown`。UI為1則user activity及1則bot activity，包含
+  usage heading、單一bounded breakdown、progress indicator及billing reset，無duplicate或
+  warning；顯示值及原地檢視的screenshot未保存。Fixture測試後只recreate Core並byte-exact
+  還原compose／environment／config；Gateway／Tunnel不變，health、restart 0、equal
+  non-empty tokens、direct consumer 1、ACP process 0及60秒zero-event／zero-write soak通過。
+- `[LIVE VERIFIED 2026-08-19 — session controls]` `/reset`移除active session並使ACP
+  process由1降為0。後續two-event probe在active turn首個progress mutation後0.933秒送入
+  `/cancel`；UI只保留partial response及單一cancel acknowledgement，0.500秒後完成最後
+  mutation，接續30秒無write，session仍保留。
+- `[LIVE VERIFIED 2026-08-19 — buffered cancel-all]` Deployed default `per-message` mode
+  的buffer capacity為1。Corrected three-event probe使sentinel pending 6.158秒；
+  `/cancel-all`明確回報cancel及buffer cleared，sentinel無bot response或late execution，
+  後續30秒quiescence通過。先前等待sentinel `👀`的attempt因message已dequeue而標為
+  `NOT EXERCISED`，不計為產品證據或failure。
+- `[LIVE OBSERVABILITY 2026-08-19]` 成功probe期間service皆healthy、restart為0、direct
+  Core consumer為1，且無duplicate command response。Runtime filter隱藏content-free
+  `gateway command completed` marker，因此維持`NOT OBSERVED`；transport ordering、
+  process count、required-ACK outcome及原地UI判定共同構成證據。截圖、message body、
+  usage value及sender／conversation／activity identifier均未寫入repository或memory。
+- `[SKIPPED — unavailable environment]` Personal依設計不要求mention；authenticated
+  structured recipient-mention cleanup須在GroupChat或Team channel驗證。兩者環境與approved
+  tenant package upgrade皆不可用，因此mention routing、command-menu discovery及Personal
+  六項對Team／groupChat五項的scope separation維持`SKIPPED`，不得推論為PASS。
 - `/remind`、`/auth`、`/export`、Adaptive Cards、`invoke`、targeted messages、Graph、
   RSC及delegated token皆另案。Frozen contract見
   [Teams text command parity ADR](adr/teams-text-command-parity.md)。
@@ -1008,6 +1048,7 @@ M0 release前需驗證：
 - Bot send／update／delete own activity（Personal已驗證；groupChat／channel仍待環境）。
 - Opt-in bot reaction add／remove於 personal、groupChat與channel inbound activity（Personal已驗證；groupChat／channel仍待環境）。
 - Bot-only attachments：Personal inline image、text-plus-attachment及attachment-only已驗證；Personal paperclip image／UTF-8 text、rejected metadata及default-off仍待驗證，groupChat／channel inline image維持`SKIPPED`。
+- PR 10 text commands：Personal六個canonical commands、`/model list`、`/agent list`、in-flight `/cancel`、buffered `/cancel-all`及supported-backend `/usage`已驗證；menu／structured mention／GroupChat／Team channel維持`SKIPPED`。
 - Reaction每秒兩次限制與 `429 Retry-After`。
 - Empty或 malformed activity ID。
 - Token refresh與 key rotation。

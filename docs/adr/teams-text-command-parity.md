@@ -1,6 +1,8 @@
 # ADR: Teams Text Command Parity
 
 - **Status:** Accepted; review contract frozen
+- **Live status:** Personal runtime verified, including supported-backend `/usage`;
+  menu discovery, GroupChat, and Team channel remain `SKIPPED`
 - **Date:** 2026-08-13
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 10
 - **Contract revision:** `PR10-RC1`
@@ -283,12 +285,69 @@ Automated verification must cover:
   permissions; and
 - platform-schema conformance plus existing Core/Gateway/Unified tests.
 
-Microsoft 365 live acceptance remains separately authorized, one event at a
-time. Personal must exercise the six canonical commands against a real active
-session, including a supported `/usage` backend and command responses that do
-not reach the agent. GroupChat and Team channel command-menu discovery and
-structured-mention routing remain `SKIPPED` when suitable environments or an
-approved app-package upgrade are unavailable.
+### Microsoft 365 live evidence (2026-08-19)
+
+Bounded operator-initiated Personal events exercised the deployed canonical
+`3ba76145b12fe3c22b4294999ecd4e6df6daeb54` Core and Gateway without changing
+the tenant app package. Evidence contains only sanitized counts and in-place UI
+judgments; screenshots, usage
+values, sender/conversation/activity IDs, URLs, and message bodies were not
+persisted.
+
+- `[LIVE VERIFIED — query commands and compatibility]` `/models`, `/agents`,
+  `/model list`, and `/agent list` each produced one ordinary command response.
+  Teams displayed five model options or six agent options with exactly one
+  current marker. Each isolated window had zero content mutations, command
+  reactions, agent spawns, session creations, attachment materializations,
+  `Rejected`, or `Unknown` outcomes, and the existing ACP process count did not
+  increase.
+- `[LIVE VERIFIED — private usage branches]` Authenticated typed Personal
+  `/usage` first reached the command path against the canonical Claude backend
+  and returned one bounded unsupported-backend response without exposing or
+  persisting usage values or reaching the agent. A temporary deterministic
+  supported-backend fixture then reused the byte-identical canonical Core binary
+  and synthetic data only. One setup event produced one content send and one
+  final mutation; its content-free audit recorded one initialize, session-new,
+  and prompt operation. The isolated `/usage` event issued exactly one backend
+  query and one ordinary content send, with zero prompt or session delta,
+  mutation, reaction, attachment materialization, `Rejected`, or `Unknown`.
+  Teams showed one user activity and one bot activity containing the usage
+  heading, one bounded breakdown, a progress indicator, and a billing-reset
+  line, with no duplicate or warning. Displayed values and the in-place
+  screenshot were not persisted.
+- `[LIVE VERIFIED — fixture restoration]` The fixture rollout recreated Core
+  only. After the supported `/usage` event, byte-exact compose, environment, and
+  config restoration recreated canonical Claude Core only; Gateway and Tunnel
+  identities remained unchanged. Health, zero restarts, equal non-empty tokens,
+  one direct Core consumer, zero ACP processes, and a 60-second zero-event and
+  zero-write soak all passed. Fixture artifacts and rollback backups were
+  retained; no registry push or cleanup was performed.
+- `[LIVE VERIFIED — reset]` `/reset` returned one ordinary acknowledgement,
+  removed the active session, and reduced the ACP process count from one to
+  zero without creating another session or triggering command progress.
+- `[LIVE VERIFIED — in-flight cancel]` A two-event probe placed `/cancel` 0.933
+  seconds after the first progressive mutation of an active turn. Teams retained
+  only a partial response, delivered one cancel acknowledgement, performed one
+  finalizing mutation 0.500 seconds later, and emitted no further writes during
+  a 30-second quiet window. The session remained active.
+- `[LIVE VERIFIED — buffered cancel-all]` Under the deployed default
+  `per-message` mode with buffer capacity one, a corrected three-event probe
+  held one sentinel message pending for 6.158 seconds. `/cancel-all` reported
+  both cancellation and buffer clearing; the sentinel produced no bot response
+  or late execution, and the following 30-second quiet window was stable. An
+  earlier attempt that waited for the sentinel's `👀` was classified
+  `NOT EXERCISED`, because that receipt is added only after dequeue; it is not
+  counted as product evidence or a product failure.
+- Across the successful command probes, services stayed healthy with zero
+  restarts and one direct Core consumer. No duplicate command response,
+  attachment work, or command-side progressive lifecycle was observed. Runtime
+  filtering hid the content-free `gateway command completed` records, so those
+  markers remain `NOT OBSERVED`; independent transport ordering, process counts,
+  required-ACK outcomes, and UI evidence establish the verdicts.
+- Personal scope is mention-free by design. Structured recipient-mention cleanup
+  still requires GroupChat or Team channel, both unavailable here. Command-menu
+  discovery and scope separation also remain `SKIPPED` because the installed app
+  package could not be upgraded.
 
 ## Implementation Status
 
@@ -323,10 +382,16 @@ The Core totals exclude only the pre-existing
 no `/bin/false`, and the isolated unchanged test fails before exercising a
 non-zero exit. No-default Unified Clippy remains blocked by five pre-existing
 feature-gating warnings in unmodified `src/main.rs` and `src/ctl.rs`; the
-shipping default-plus-Unified combination passes. No image build, SSH,
-deployment, tenant package change, live event, push, or PR creation was
-performed. Microsoft 365 live acceptance remains pending separate
-authorization.
+shipping default-plus-Unified combination passes.
+
+Canonical `linux/amd64` Core and Gateway images from implementation commit
+`3ba76145b12fe3c22b4294999ecd4e6df6daeb54` were deployed Core-first and remained
+healthy through the Personal evidence above. A temporary Core-only fixture
+closed the supported-backend `/usage` branch and was then restored byte-exact to
+canonical Claude Core. The tenant package was not changed, and no push or PR
+creation was performed. PR 10 Personal runtime acceptance is complete; the
+unavailable menu, structured-mention, GroupChat, and Team channel cases remain
+explicitly `SKIPPED` rather than passed.
 
 ## Review Contract
 
