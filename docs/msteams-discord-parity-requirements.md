@@ -7,7 +7,9 @@
   overflow／ACK-loss子矩陣，以及PR 10 Personal canonical commands／compatibility
   forms／in-flight cancel／buffered cancel-all／supported-backend `/usage`已通過live
   驗證。PR 10 manifest menu、structured mention、GroupChat及Team channel因環境不可用
-  維持`SKIPPED`，各PR完整上線前仍須依其frozen contract處理其餘Microsoft 365 gate
+  維持`SKIPPED`。PR 11 trusted persistent conversation registry已有`PR11-RC0` proposal，
+  尚未freeze或implementation；各PR完整上線前仍須依其frozen contract處理其餘Microsoft
+  365 gate
 - **文件角色：** Teams 整合的設計、需求與驗收參考；不取代原始碼、ADR 或 Microsoft 官方文件
 - **適用時機：** 修改 Teams ingress、Gateway protocol、Unified／Standalone delivery、Teams status／streaming／attachments／proactive messaging 前
 - **程式碼基準：** `main @ 3ace7de`
@@ -23,6 +25,7 @@
 - [Custom Gateway ADR](adr/custom-gateway.md)
 - [Gateway capabilities and delivery semantics ADR](adr/gateway-capabilities-and-delivery-semantics.md)
 - [Teams ephemeral ingress route and duplicate suppression ADR](adr/teams-ephemeral-ingress-state.md)
+- [Teams trusted persistent conversation registry ADR](adr/teams-trusted-persistent-conversation-registry.md)
 - [Teams real send acknowledgement and reply correlation ADR](adr/teams-real-send-acknowledgement.md)
 - [Teams bot-owned message mutations ADR](adr/teams-owned-message-mutations.md)
 - [Teams public-preview message reactions ADR](adr/teams-message-reactions-preview.md)
@@ -966,8 +969,15 @@ Command table：
 
 #### PR 11 — Trusted persistent conversation registry
 
-- Promotion、refresh、disable、revocation。
-- Versioned storage與 filesystem safety。
+- `[PROPOSED — PR11-RC0]` [ADR](adr/teams-trusted-persistent-conversation-registry.md)
+  將persistence設為explicit path opt-in；Core只在structural、typed L2及L3 Allow後，以
+  origin event correlation要求Gateway promotion，`serviceUrl`與persistent reference仍不離開
+  Gateway。
+- Proposal涵蓋promotion／refresh／disable／authenticated uninstall revocation、versioned
+  bounded atomic JSON、`0600`／symlink／traversal safety、Standalone required response、Unified
+  parity及old-peer fail-closed。尚未freeze或implementation。
+- Proactive send、Teams cron／reminder、Graph install、durable inbox、persistent ownership及
+  multi-replica store仍非PR 11 scope。
 
 #### PR 12 — Teams cron
 
