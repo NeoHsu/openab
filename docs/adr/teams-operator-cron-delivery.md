@@ -1,10 +1,13 @@
 # ADR: Teams Operator Cron over Trusted Persistent Conversations
 
-- **Status:** Proposed; review contract not frozen
+- **Status:** Accepted; review contract frozen
 - **Date:** 2026-08-20
 - **Scope:** Microsoft Teams bot-only Milestone 2 / PR 12
-- **Proposed contract revision:** `PR12-RC0`
-- **Proposed implementation baseline:** `a1bcb1ffac989fd43efe91c5ce9d05b4396e3f4f`
+- **Contract revision:** `PR12-RC0`
+- **Reviewed head:** `a0e56f805a5b7135726fbf7fbba38d3967257917`
+- **Frozen contract SHA-256:** `2ddb1d5e3fe47756e3605636ef19420b87986ca539cfe034820cdf9ec3f30ae7`
+- **Frozen by:** owner approval on 2026-08-20
+- **Implementation baseline:** `a1bcb1ffac989fd43efe91c5ce9d05b4396e3f4f`
 - **Related:**
   - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
   - [Teams trusted persistent conversation registry](teams-trusted-persistent-conversation-registry.md)
