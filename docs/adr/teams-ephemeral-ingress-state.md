@@ -20,7 +20,7 @@ conversation ID, accepted messages with missing routing identifiers, and
 ignored the result of the local Gateway broadcast. An HTTP 200 could therefore
 mean that no Core consumer received the event.
 
-The Milestone 0 delivery boundary remains deliberately narrow:
+The proposed delivery boundary remains deliberately narrow:
 
 - one Gateway process replica;
 - one supported Standalone Core consumer;
@@ -84,7 +84,7 @@ returning HTTP 503, so a later Bot Framework retry may publish again.
 
 The Gateway checks the result of `broadcast::Sender::send` rather than a
 separate receiver-count preflight, avoiding a check-then-send race. A successful
-local broadcast is the M0 acknowledgement boundary; it does not prove ACP or
+local broadcast is the process-local acknowledgement boundary; it does not prove ACP or
 outbound completion.
 
 ### Bounded process-local state
@@ -95,7 +95,7 @@ Three positive settings control state:
 | --- | ---: | --- |
 | `teams.dedupe_ttl_secs` | 600 | Accepted duplicate suppression window |
 | `teams.route_ttl_secs` | 3600 | Authenticated ephemeral route lifetime |
-| `teams.max_route_entries` | 10000 | Independent capacity bound for route and dedupe maps; PR 4 applies the same independent bound to bot-owned activities |
+| `teams.max_route_entries` | 10000 | Independent capacity bound for route and dedupe maps; bot-owned mutation state uses the same independent bound |
 
 Equivalent Standalone environment variables are
 `TEAMS_DEDUPE_TTL_SECS`, `TEAMS_ROUTE_TTL_SECS`, and
@@ -108,8 +108,9 @@ accepted dedupe entry or route may be evicted with a warning. Active
 HTTP 503. A stale publishing owner is failed after a bounded internal timeout so
 waiters cannot remain blocked indefinitely.
 
-PR 2 initially retained the legacy conversation-to-service-URL cache for the
-existing outbound path. PR 3 removed that compatibility cache: outbound sends
+The initial route implementation retained the legacy conversation-to-service-URL
+cache for the existing outbound path. The real-send implementation removed that
+compatibility cache: outbound sends
 now resolve the authenticated route directly by `event_id` and verify the
 reply's conversation before using its gateway-local service URL.
 
@@ -139,25 +140,8 @@ No Gateway wire field is removed or made mandatory. Unified and Standalone use
 the same adapter state machine. Existing configuration remains valid through
 the documented defaults.
 
-## Live-tenant evidence
-
-Verified on 2026-08-07 in a commercial-cloud Personal chat:
-
-- with Core stopped and no WebSocket consumer, one authenticated message
-  reached the no-consumer path and produced one retryable HTTP 503 warning;
-- after the first 503, a single probe connected and Bot Framework retried the
-  same user activity without a second user message;
-- the retried activity was accepted and published to the probe exactly once;
-- a route-scoped `✅` reaction returned `Delivered`, proving that the successful
-  retry committed usable ingress state, and cleanup removed the reaction;
-- the probe remained the only consumer and normal Core connectivity was
-  restored afterward.
-
-This confirms failed-publication rollback plus a real Microsoft retry in the
-tested Personal scope. It does not independently prove a post-accept duplicate,
-concurrent duplicate arbitration, crash replay, or durable delivery; those
-claims remain limited to automated state-machine coverage or explicit
-exclusions above.
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
 ## Consequences
 
@@ -166,6 +150,7 @@ exclusions above.
   overload; warnings make this visible.
 - A successful broadcast can still be lost after process failure or consumer
   lag. Durable delivery requires a later inbox/outbox design.
-- PR 3 implements real activity acknowledgement and route-based outbound
-  correlation. Teams reply-chain presentation remains tracked by the
+- [Real send acknowledgement](teams-real-send-acknowledgement.md) implements
+  real activity IDs and route-based outbound correlation. Teams reply-chain
+  presentation remains tracked by the
   [Teams live-validation tracker](../msteams-live-validation.md).

@@ -16,15 +16,17 @@
 ## Context
 
 OpenAB already has a platform-neutral post-and-edit streaming path. Teams could
-not safely use it before PR 3 and PR 4 because a placeholder POST did not return
-a real Bot Connector activity ID and later PUT/DELETE operations had no
+not safely use it before
+[real-send acknowledgement](teams-real-send-acknowledgement.md) and
+[bot-owned mutations](teams-owned-message-mutations.md), because a placeholder
+POST did not return a real Bot Connector activity ID and later PUT/DELETE operations had no
 operation-specific acknowledgement or bot-ownership boundary.
 
-Those primitives now exist. PR 7 may opt Teams into progressive content, but it
-must not reintroduce synthetic IDs, fixed best-effort waits, blind retries, or a
-fresh final message after an ambiguous write. It must also preserve D5: the PR 6
-processing message and the content placeholder are independent activities and
-lifecycles.
+The linked real-send and mutation decisions supply those primitives. This
+proposal may opt Teams into progressive content, but it must not reintroduce synthetic IDs, fixed best-effort waits, blind retries, or a
+fresh final message after an ambiguous write. It must also preserve the
+capability separation rule: the [processing message](teams-processing-indicator.md) and content placeholder are
+independent activities and lifecycles.
 
 ## Decision
 
@@ -72,7 +74,7 @@ Compatibility behavior is:
 | --- | --- | --- |
 | old | new | Send-once; new Gateway does not advertise selected Teams streaming. |
 | new | old without valid hello | Send-once, fail closed. |
-| new | PR 4+ hello with every primitive | Edit streaming may be selected. |
+| new | valid hello with every required primitive | Edit streaming may be selected. |
 | new | hello missing any primitive | Send-once, fail closed. |
 | Unified | embedded Teams adapter | Edit streaming only under the explicit Teams opt-in. |
 
@@ -171,13 +173,13 @@ permanent while content progress uses the placeholder.
 - No placeholder ID survives restart, route expiry, or replica changes.
 - `Unknown` is never reclassified as rejection and never causes blind retry or
   fresh-send.
-- PR 7 does not claim exactly-once delivery, crash cleanup, replay, durable
-  ownership, or multi-consumer work distribution.
-- Microsoft commercial public cloud remains the only M0 cloud profile.
+- This proposal does not claim exactly-once delivery, crash cleanup, replay,
+  durable ownership, or multi-consumer work distribution.
+- Microsoft commercial public cloud remains the only supported cloud profile.
 
-## Implementation status (2026-08-08)
+## Implementation evidence (2026-08-08)
 
-The local PR 7 branch now implements the accepted contract:
+The branch implementation covers this proposed decision:
 
 - `TeamsConfig` resolves `[teams].streaming` with strict `TEAMS_STREAMING`
   fallback and keeps the default off;
@@ -200,191 +202,10 @@ Targeted Core and Unified tests cover strict config resolution, default-off and
 capability isolation, every primitive gate, the cosmetic edit state machine,
 placeholder classification, final PUT/recovery DELETE/recovery POST
 combinations, explicit-reply first/overflow failures and post-delivery cleanup
-`Rejected` or `Unknown`, ordered overflow, and typed failure propagation. These
-tests do not replace the live matrix below.
+`Rejected` or `Unknown`, ordered overflow, and typed failure propagation.
 
-### Live validation status (2026-08-08 to 2026-08-09)
-
-A rolling deployment paired the clean `31999aa` Claude Core image with the
-already-live `e6aefb7` Gateway. The processing-message and reaction-preview
-opt-ins remained enabled for the first five Personal probes. The later
-reaction-progress, explicit-reply, route-expiry, and ACK-loss probes set
-`processing_indicator = "off"` while preserving streaming and reaction preview.
-Core and Gateway were healthy with matching non-empty WebSocket tokens at each
-verification checkpoint, with one Core WebSocket consumer before and after all
-ten Personal probes.
-
-The Personal progressive-success case passed:
-
-- one authenticated read-only-tool prompt created one processing activity and
-  one real content placeholder;
-- Gateway recorded one queued-reaction add, two activity POSTs, eighteen PUTs,
-  and one status DELETE, with no extra final POST;
-- the stable content-edit portion advanced at roughly 1.95–2.06-second
-  intervals, consistent with the 1.5-second changed-display coalescing floor;
-- the operator observed one Teams activity marked `Edited`, the requested tool
-  result and complete answer in that same activity, and the exact terminal
-  marker `PR7-PERSONAL-OK`; and
-- after completion the processing activity was gone while the inbound `👀`
-  receipt remained.
-
-The Personal single-overflow case also passed:
-
-- one authenticated long-form prompt produced one processing activity, one
-  progressively edited placeholder, and exactly one overflow activity;
-- Gateway recorded one queued-reaction add, three activity POSTs in total,
-  fifty-three PUTs, and one status DELETE; forty-nine of fifty-two successive
-  aggregate edit intervals were between 1.5 and 3 seconds;
-- the final transport sequence was two PUTs, the overflow POST, then status
-  DELETE, with no rejected, unknown, failed, warning, `429`, or reaction-remove
-  outcome; and
-- the operator observed exactly two ordered content activities: `[01]` through
-  `[15]` in the edited placeholder, then `[16]` through `[22]` and
-  `PR7-OVERFLOW-OK` in the overflow activity. No marker was missing, duplicated,
-  or reordered, the processing activity cleared, and `👀` remained.
-
-The Personal multiple-overflow case passed:
-
-- one authenticated 36-section prompt produced one progressively edited
-  placeholder followed by exactly three overflow activities;
-- Gateway recorded one queued-reaction add, five activity POSTs in total, one
-  hundred ten PUTs, and one status DELETE; five real activity IDs were recorded,
-  and 107 of 109 successive aggregate edit intervals were between 1.5 and 3
-  seconds;
-- the final transport sequence was two PUTs, three sequential overflow POSTs,
-  then status DELETE, with no rejected, unknown, failed, warning, `429`, or
-  reaction-remove outcome; and
-- the operator confirmed exactly four ordered content activities containing
-  every marker from `[01]` through `[36]` without omission, duplication, or
-  reordering, followed by `PR7-MULTI-OVERFLOW-OK`. The processing activity
-  cleared and `👀` remained.
-
-The Personal Gateway-restart boundary also passed:
-
-- after one processing POST, one placeholder POST, and twenty-eight PUTs, the
-  existing Gateway container was intentionally restarted while the turn was
-  still streaming;
-- for more than one minute after restart, Gateway received no further write
-  command, created no activity ID, and sent no fresh answer or warning activity;
-- the operator observed the expected non-durable boundary: the processing
-  activity remained, the edited placeholder stopped partway through `[14]`,
-  `PR7-ROUTE-EXPIRY-OK` never appeared in a bot response, no duplicate or
-  warning appeared, and the inbound `👀` remained; and
-- Gateway recovered healthy with exactly one Core WebSocket consumer while
-  Core and Tunnel remained running. Compose and config hashes were unchanged.
-
-A fresh Personal event after restart proved new-route recovery:
-
-- Gateway recorded one queued-reaction add, two activity POSTs, two PUTs, and
-  one status DELETE, with no rejected, unknown, failed, warning, or `429`
-  outcome; and
-- the operator observed exactly `PR7-POST-RESTART-OK`, the new processing
-  activity cleared, the new `👀` remained, and both old orphaned activities were
-  left untouched.
-
-A Personal reaction-progress-with-streaming case passed after disabling the
-processing-message backend:
-
-- the isolated turn recorded seven reaction adds, four reaction removes, one
-  content POST, four content PUTs, and no DELETE, warning, error, rejected,
-  unknown, delivery-failure, or `429` outcome;
-- the operator observed the permanent queued receipt, transient status
-  reactions, `🆗` plus a mood reaction, and `REACTION-PROGRESS-OK` in the same
-  edited content activity; and
-- no separate `Processing…` activity appeared. The rollout window contained two
-  admitted events, so these counts apply only to the later isolated turn.
-
-The Personal explicit-reply case also passed:
-
-- one newly admitted turn recorded four reaction adds, one reaction remove, two
-  activity POSTs, one placeholder PUT, and one placeholder DELETE;
-- transport ordering was placeholder POST, cosmetic PUT, quoted final POST, then
-  placeholder DELETE. The quoted POST was acknowledged before deletion, and no
-  quote-target fallback, rejected, unknown, warning, delivery failure, or `429`
-  occurred; and
-- the operator observed only `PR7-EXPLICIT-REPLY-OK`; the placeholder was gone,
-  no duplicate or processing activity remained, and the Personal client rendered
-  the official reply transport as a plain message without visual quote chrome.
-
-A bounded Personal route-expired resumed-finalization case passed:
-
-- after an explicit cleanup turn, only Gateway was recreated with a temporary
-  two-second route TTL. One no-tool long-form turn admitted exactly once and
-  created its real placeholder at +1.102 seconds, before route expiry;
-- Gateway returned `Rejected / target_origin_not_found` for cosmetic PUTs at
-  +3.039, +4.542, and +6.045 seconds, then for the final PUT at +50.353 and
-  recovery DELETE at +50.354. The one fresh-answer POST at +50.355 and the
-  subsequent router-warning POST at +50.357 both returned
-  `Rejected / route_not_found`;
-- no actual Microsoft write occurred after the two-second boundary, and no
-  `Unknown`, `429`, or no-consumer outcome occurred. The operator observed only
-  the original `...` placeholder: `PR7-ROUTE-EXPIRED-TYPED-OK`, fresh content,
-  duplicates, warning activities, and completion reactions were all absent; and
-- the orphan was left untouched as required by process-local ownership. The
-  environment was restored byte-for-byte to the default 3,600-second TTL by
-  recreating only Gateway; Core and Tunnel stayed unchanged, both services were
-  healthy, and exactly one Core WebSocket consumer remained.
-
-A bounded Personal final-content ACK-loss case also passed:
-
-- a standard-library WebSocket proxy bound only to the Docker bridge forwarded
-  normal traffic and the selected marker-bearing PUT to the unchanged Gateway,
-  but dropped its matching ACK. It persisted no token, request ID, channel ID,
-  or content; client and Gateway hello negotiation reported one supported
-  consumer;
-- exactly one admitted no-tool turn created its placeholder at +6.049 seconds
-  and made thirteen content edits. The target edit was observed at +35.956, its
-  Microsoft PUT completed at +35.959, and the proxy dropped the corresponding
-  `Delivered` ACK at +36.846;
-- after the selected write, both proxy state and Gateway logs showed zero
-  additional content command or transport operation: no retry PUT, DELETE,
-  fresh send, or warning send occurred. There was no content rejection, `429`,
-  no-consumer failure, or WebSocket reconnect; and
-- the operator observed exactly one `Edited` bot activity containing `[01]`
-  through `[06]` and `PR7-UNKNOWN-ACK-DROP-OK`, with no duplicate, fresh answer,
-  warning activity, or extra placeholder. Four independent stall-reaction
-  mapping rejections were recorded as `NEW EVIDENCE`; a later Personal rollout
-  verified both corrected mappings without rejection. Neither result changes
-  this content outcome. The original config was restored byte-for-byte,
-  the proxy and backup were removed, Core returned to a direct connection, and
-  Core and Gateway were healthy with one consumer.
-
-A bounded Personal placeholder-POST ACK-loss case also passed:
-
-- a standard-library bridge-only proxy matched only Core's fixed placeholder
-  payloads and claimed the target process-wide before forwarding it. It did not
-  persist token, request ID, channel ID, or content;
-- exactly one admitted no-tool turn recorded the queued reaction at +0.000
-  seconds, the target placeholder command at +6.625, the Microsoft content POST
-  at +6.688, and the dropped corresponding `Delivered` ACK at +7.409;
-- during a 105.810-second post-drop observation, proxy and Gateway evidence
-  showed exactly one content POST, zero PUT or DELETE, and no later content
-  command, fresh send, or warning send. Five post-target status-reaction
-  commands remained independent. There was no Connector rejection, reaction
-  rejection, `429`, no-consumer failure, WebSocket reconnect, or process error;
-- the operator screenshot showed exactly one bot placeholder rendered as `...`.
-  The requested final answer was absent from bot activities, no duplicate,
-  warning, or extra placeholder appeared, and only permanent `👀 + 😱`
-  remained after the transient reactions cleared; and
-- the original config was restored byte-for-byte by recreating only Core.
-  Gateway and Tunnel remained unchanged, the proxy and backup were removed,
-  both services were healthy, and the direct Core WebSocket consumer returned
-  to one.
-
-These observations close only the Personal success, one-placeholder,
-coalescing, same-activity finalization, processing/reaction coexistence,
-reaction-progress/streaming coexistence, explicit-reply delivered-before-delete,
-single- and multiple-overflow delivery, restart-orphan, no-post-restart-write,
-fresh-route recovery, explicit Rejected final-PUT/delete/recovery-send
-route-expiry, final-content Delivered-ACK-loss Unknown/no-retry, and
-placeholder-POST Delivered-ACK-loss Unknown/no-retry subsets. The restart case
-itself issued no post-restart write, while the separate bounded TTL and two
-ACK-drop injections exercised explicit Rejected and two distinct Unknown
-branches. Recovery-DELETE/POST, explicit-reply, and overflow `Unknown` branches,
-other cleanup-failure outcomes, observable `429 Retry-After`, and a
-production-length turn near the default TTL remain open. GroupChat, Team channel
-root, and Team channel reply remain `SKIPPED` because no environment is
-available.
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
 ## Acceptance criteria
 
@@ -406,13 +227,6 @@ Automated verification must cover:
 - ordered overflow delivery stopping on first failure;
 - processing-message and permanent receipt coexistence; and
 - no placeholder side effect before trust admission.
-
-Live Microsoft 365 acceptance requires Personal, groupChat, Team channel root,
-and Team channel reply environments. Verify visible incremental replacement,
-terminal final content, long-response overflow ordering, processing-status and
-reaction coexistence, explicit `429 Retry-After` when observable, and restart or
-route-expiry cleanup boundaries. Missing environments remain `SKIPPED`, never
-`PASS`; an unobserved `429` remains `NOT OBSERVED`.
 
 ## Consequences
 

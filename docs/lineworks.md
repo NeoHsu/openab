@@ -65,7 +65,7 @@ private_key_file = "/etc/openab/lineworks_key.pem"
 Every key falls back to its `LINEWORKS_*` env var (config wins). The adapter
 activates only when bot id, bot secret, and the full auth material resolve.
 
-See [`docs/config-reference.md`](config-reference.md#lineworks) for the full
+See [`docs/config-reference.md`](config-reference.md#line-works) for the full
 field table.
 
 ## Behavior notes

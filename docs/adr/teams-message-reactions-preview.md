@@ -46,9 +46,9 @@ When disabled:
 - Teams advertises `status_backend = none` to a negotiated Core.
 
 When enabled, Standalone and Unified advertise `supports_reactions = true`.
-They select `status_backend = reactions` unless Core explicitly selects the PR 6
-processing-message backend. In that combined mode, reactions provide only the
-permanent queued receipts while the turn-local message provides transient
+They select `status_backend = reactions` unless Core explicitly selects the
+[processing-message backend](teams-processing-indicator.md). In that combined
+mode, reactions provide only the permanent queued receipts while the turn-local message provides transient
 progress. Streaming remains disabled and reaction support does not enable any
 other Teams capability.
 
@@ -63,8 +63,8 @@ DELETE {serviceUrl}/v3/conversations/{conversationId}/activities/{activityId}/re
 ```
 
 All path values are appended as URL path segments. Empty reaction writes send
-`Content-Length: 0`; live commercial Connector traffic returned `411 Length
-Required` when the PUT had neither content length nor chunked framing. The
+`Content-Length: 0`; the Connector otherwise rejects PUT requests that have
+neither content length nor chunked framing. The
 existing same-origin redirect policy, timeout, bounded error body, token
 redaction, and commercial public-cloud endpoint policy apply unchanged.
 
@@ -112,77 +112,11 @@ This preview slice does not:
 - add Graph or RSC permissions;
 - add reaction-specific required ACK negotiation;
 - promise availability outside Microsoft commercial public cloud;
-- make native reactions part of the default PR 6 processing-indicator contract;
+- make native reactions part of the default processing-indicator contract;
 - persist route evidence across restart or replicas.
 
-## Live-tenant test gate
-
-Enable the setting, restart both peers, and verify personal, group-chat, and
-channel-mention turns. The inbound user message should receive status reactions
-and Gateway logs should include `gateway → teams reaction`.
-
-Verified on 2026-08-07 in a commercial-cloud Personal chat:
-
-- the tested tenant exposed the public-preview Connector reaction operations;
-- add and remove against an authenticated inbound activity both returned
-  `Delivered` and were visible in the Teams client;
-- the normal status lifecycle retained the queued `👀` receipt, removed the
-  temporary `🤔`, and completed with `🆗` plus a mood reaction;
-- the `❌` error mapping returned `Delivered`, was visible, and was removed
-  without residue;
-- a reaction against a bot-owned activity after its delivered delete failed
-  closed as `Rejected / reaction_target_not_known`, without entering Connector
-  reaction transport;
-- after an actual Gateway process restart, a reaction carrying the old origin
-  and inbound activity failed closed as `Rejected / target_origin_not_found`
-  and did not reappear in the client;
-- with a temporary five-second route TTL, add/remove succeeded before expiry and
-  a later add failed closed as `Rejected / target_origin_not_found`; the
-  original deployment configuration was restored byte-for-byte afterward;
-- the probes remained the only WebSocket consumer and produced no `Unknown`
-  outcomes.
-
-A separately capped three-write burst returned three `Delivered` outcomes and
-emitted no bounded-retry warning, so the tested tenant did not return `429` in
-that run. Cleanup removed all test reactions. This is `NOT OBSERVED`, not a
-`429 Retry-After` pass; the probe was not escalated beyond three writes.
-
-`NEW EVIDENCE` from a 2026-08-09 Personal ACK-loss probe exercised both stall
-timers. The deployed pre-fix Gateway returned four
-`Rejected / unsupported_reaction` outcomes: soft-stall `🥱` add, hard-stall
-`😨` add plus old `🥱` remove, and old `😨` remove during the final error
-swap. The final UI showed `👀` plus the successfully added `😱`; content
-ambiguity handling remained independent.
-
-A follow-up Personal turn closed this mapping defect on 2026-08-09. Only
-Gateway was replaced with the clean `620f323` image; Core and Tunnel remained
-unchanged. Relative to the permanent queued add, Gateway recorded thinking at
-+6.507 seconds, soft-stall add at +15.852 and prior-state remove at +16.348,
-hard-stall add at +35.809 and soft-stall remove at +36.325, then done add at
-+42.494, hard-stall remove at +43.002, and mood add at +43.489. The six adds
-and three removes produced no `unsupported_reaction`, other rejection,
-`Unknown`, `429`, no-consumer outcome, WebSocket reconnect, or error. The
-operator observed both `🥱` and `😨`; the completed UI retained only `👀`,
-`🆗`, and the mood reaction. It showed one `Edited` bot activity containing
-`[01]` through `[10]` and `PR7-STALL-REACTIONS-OK`, with no duplicate,
-warning, or extra placeholder. Core and Gateway remained healthy with one
-direct Core WebSocket consumer.
-
-This evidence closes only the tested Personal lifecycle and rejection cases.
-The remaining acceptance set must still record:
-
-- add and remove against inbound group-chat and channel activities;
-- mappings not exercised by the Personal lifecycle, including tool
-  transitions;
-- replacement ordering during tool transitions;
-- the documented two-reactions-per-second throttle and live
-  `429 Retry-After` behavior;
-- stale/deleted rejection in the unavailable scopes;
-- cross-tenant/cross-conversation rejection;
-- behavior when the tenant has not received the public-preview rollout.
-
-Automated mocks prove local routing and transport behavior but cannot close the
-Microsoft public-preview availability gate.
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
 ## Consequences
 

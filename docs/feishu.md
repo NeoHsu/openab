@@ -47,7 +47,7 @@ connection_mode = "websocket"           # default; "webhook" for HTTP callback m
 allowed_users = ["ou_xxxx"]             # open_id allowlist (note: open_id is per-app)
 ```
 
-See [config-reference.md](config-reference.md#feishu) for the full field table.
+See [config-reference.md](config-reference.md#feishulark) for the full field table.
 
 ## Prerequisites
 

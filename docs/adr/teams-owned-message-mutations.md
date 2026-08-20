@@ -15,7 +15,8 @@
 
 ## Context
 
-PR 3 returns the real Bot Framework activity ID for every confirmed Teams send.
+The [real-send decision](teams-real-send-acknowledgement.md) returns the Bot
+Framework activity ID for every confirmed Teams send.
 That ID is required for Bot Connector update and delete APIs, but accepting an
 arbitrary activity ID from Core would allow OpenAB to attempt mutation of an
 inbound user message or a bot message from another tenant or conversation.
@@ -26,7 +27,7 @@ commands historically place the platform message target in it. Keeping that
 overload for new peers would again risk passing an OpenAB event ID to a Bot
 Connector activity URL.
 
-M0 remains a single-process, process-local reliability boundary. It does not
+The reliability boundary remains single-process and process-local. It does not
 provide durable ownership, cross-replica coordination, or mutation of messages
 created before restart.
 
@@ -165,8 +166,8 @@ same outcome directly and overrides native delete instead of falling back to an
 edit-to-zero-width operation.
 
 Enabling edit/delete capability does not enable progressive response. Teams
-`streaming_mode` remains disabled until the separate progressive-response PR
-sets its policy and lifecycle.
+`streaming_mode` remains disabled until the separate
+[progressive-response decision](teams-progressive-response.md) sets its policy and lifecycle.
 
 ### Same-conversation ordering
 
@@ -186,7 +187,7 @@ a queued edit from running after a preceding delete removed ownership.
 
 | Core | Gateway | Command targeting and ACK behavior |
 | --- | --- | --- |
-| old | old | Legacy `reply_to` wire shape; Teams edit/delete remain unsupported and fail closed in the pre-PR 4 Gateway. |
+| old | old | Legacy `reply_to` wire shape; Teams edit/delete remain unsupported and fail closed in a legacy Gateway without bot-owned mutation support. |
 | old | new | Legacy target fallback is accepted only if it resolves to a unique bot-owned activity; missing ACK remains non-fatal to old Core. |
 | new | old | No target-field capability is advertised, so Core copies the target into legacy `reply_to`; missing required ACK is not enabled. |
 | new | new | Origin and target remain separate; ownership is enforced; edit/delete receive operation-specific structured ACKs. |
@@ -206,36 +207,8 @@ a queued edit from running after a preceding delete removed ownership.
 - This decision does not add proactive references, persistent ownership, or
   multi-consumer coordination.
 
-## Live-tenant acceptance gate
-
-Automated mocks and WebSocket tests cover URL construction, ownership,
-structured outcomes, retry bounds, ordering locks, and rolling compatibility.
-Before the Teams M0 stack is described as shippable, the corresponding cases
-in the [Teams live-validation tracker](../msteams-live-validation.md) must be
-recorded.
-
-Verified on 2026-08-07 in a commercial-cloud Personal chat:
-
-- a send returned `Delivered` with a non-empty activity ID;
-- updating that bot-owned activity returned `Delivered` and changed the same
-  Teams message in place;
-- deleting it returned `Delivered` and removed it from the Teams client;
-- an edit after the delivered delete failed closed as `Rejected /
-  message_not_owned`, without entering Connector mutation transport;
-- after an actual Gateway process restart, a command carrying the old origin
-  and target failed closed as `Rejected / target_origin_not_found`;
-- the probe remained the only WebSocket consumer, produced no `Unknown`
-  outcomes, and restored the normal Core consumer after completion.
-
-This evidence closes only the Personal happy path and the two listed
-process-local rejection cases. The remaining acceptance set must still confirm:
-
-- update and delete of bot-owned group-chat and channel activities;
-- rejection behavior for malformed or externally deleted IDs, plus route TTL
-  and capacity eviction;
-- live `429 Retry-After` behavior;
-- channel reply-chain presentation after update;
-- send/update/delete behavior across app uninstall and reinstall.
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
 ## Consequences
 
@@ -257,4 +230,4 @@ process-local rejection cases. The remaining acceptance set must still confirm:
 - Fixed lock-shard collisions can reduce concurrency.
 - The one-second `429` retry bound may return a retryable rejection to Core
   instead of waiting for a longer platform delay.
-- Live Teams behavior remains an external release gate.
+- Connector mutation behavior and availability remain controlled by Microsoft.

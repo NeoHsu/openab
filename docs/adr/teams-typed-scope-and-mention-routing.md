@@ -13,15 +13,15 @@
 
 ## Context
 
-Before PR 5, Teams published only a conversation route, sender, raw text, and
-an empty mention list. Core therefore evaluated every Gateway event with
+Before typed scope was added, Teams published only a conversation route,
+sender, raw text, and an empty mention list. Core therefore evaluated every Gateway event with
 `is_dm = false`, could not distinguish Personal, group chat, and Team channel
 scope, and could not prove that a structured Teams mention targeted the
 receiving bot. Pure text could also resemble an `@mention` without carrying an
 authenticated mention entity.
 
-PR 5 must add scope and mention evidence without changing outbound routing,
-widening Graph authority, or requiring a lockstep Core/Gateway rollout.
+This proposal must add scope and mention evidence without changing outbound
+routing, widening Graph authority, or requiring a lockstep Core/Gateway rollout.
 
 ## Decision
 
@@ -151,7 +151,7 @@ unchanged.
   tenant, and service URL validation.
 - Mention markup is not authority; structured entity IDs are.
 - Scope allowlists do not replace L3 user trust.
-- This PR adds no Graph, RSC, delegated token, manifest permission, ambient
+- This decision adds no Graph, RSC, delegated token, manifest permission, ambient
   reading, attachment download, or persistent conversation state.
 - Service URLs and credentials remain Gateway-local.
 - Standalone and Unified paths use the same Core scope, mention, and prompt
@@ -173,32 +173,20 @@ Automated tests must cover:
 - Standalone and Unified use of the same helpers;
 - config, environment fallback, Helm, and platform-schema conformance.
 
-The 2026-08-07 Microsoft 365 Personal and rolling-upgrade subset passed with
-the `cf0fe4a` images:
-
-- new Gateway → old Core accepted one Personal activity and returned one normal
-  agent response;
-- new Gateway → new Core, with `allow_personal = true` and the authenticated
-  sender in `allowed_users`, accepted a mention-free Personal activity through
-  typed scope without a missing-scope fallback, scope deny, identity deny, or
-  delivery failure;
-- a scope-only `[teams]` configuration correctly failed closed at L3 and
-  returned the request-access echo until the sender was explicitly admitted;
-- old Gateway → new Core logged one missing-scope compatibility fallback,
-  accepted the same admitted identity, and returned the requested agent
-  response; and
-- every transition preserved one active WebSocket consumer and recreated only
-  the service under test.
-
-GroupChat, Team channel root, and Team channel reply environments remain
-unavailable. Those cases are `SKIPPED`, never `PASS`, and still gate complete
-PR 5 live acceptance.
-
 ## Implementation evidence
 
-The local PR 5 stack now includes additive Gateway/Core wire decoding, authenticated scope derivation, structured recipient mention gating and cleanup, typed Team-or-channel policy with Personal/group-chat switches, L3 ordering, receiver identity propagation, and the logged legacy conversation-ID fallback. Regression tests cover old/new decode, malformed scope, Personal/groupChat/channel trigger behavior, pure-text spoofing, reply and duplicate mentions, exact recipient-only removal, slash-command cleanup, config/environment resolution, and Standalone/Unified use of the same Core helpers.
+The branch implementation includes additive Gateway/Core wire decoding,
+authenticated scope derivation, structured recipient mention gating and cleanup,
+typed Team-or-channel policy with Personal/group-chat switches, L3 ordering,
+receiver identity propagation, and the logged legacy conversation-ID fallback.
+Regression tests cover old/new decode, malformed scope,
+Personal/groupChat/channel trigger behavior, pure-text spoofing, reply and
+duplicate mentions, exact recipient-only removal, slash-command cleanup,
+config/environment resolution, and Standalone/Unified use of the same Core
+helpers.
 
-Microsoft 365 Personal and rolling compatibility are live-validated as described above. GroupChat, Team channel root, and Team channel reply remain `SKIPPED` for lack of an environment, so complete PR 5 live acceptance remains open.
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
 ## Consequences
 

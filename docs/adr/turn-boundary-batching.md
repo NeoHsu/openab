@@ -13,11 +13,16 @@
 
 ---
 
+This document is a proposed design record, not an operational runbook. Its
+released-code claims are pinned to the SHA above; implementation cross-checks
+are evidence for that design. Runtime configuration belongs in
+[Message Dispatch Modes](../message-dispatch-modes.md).
+
 ## 1. Context
 
 ### 1.1 Problem
 
-Within one thread, openab today processes one user message per ACP turn. After RFC #78 §2b each thread has its own `Arc<Mutex<AcpConnection>>` (`acp/pool.rs:15`), so inter-thread isolation is solved — but **inside one thread**, messages that arrive while a turn is running become independent `tokio::spawn` tasks racing for the per-connection mutex (`discord.rs:600-608`), each ending up dispatched as a separate sequential ACP turn.
+At the pinned v0.8.2-beta.1 released-code anchor, OpenAB processes one user message per ACP turn. After RFC #78 §2b each thread has its own `Arc<Mutex<AcpConnection>>` (`acp/pool.rs:15`), so inter-thread isolation is solved — but **inside one thread**, messages that arrive while a turn is running become independent `tokio::spawn` tasks racing for the per-connection mutex (`discord.rs:600-608`), each ending up dispatched as a separate sequential ACP turn.
 
 `adapter.rs:254` → `pool.with_connection(thread_key, |conn| { ... })` (`acp/pool.rs:223`) calls `conn.session_prompt(content_blocks).await` (`adapter.rs:260`) exactly once per call. `content_blocks` is built from one user message — its prompt text plus that message's own image / transcript blocks (`adapter.rs:156-172`). Multiple `ContentBlock`s in one turn means "one message with multiple media parts," never "multiple messages."
 
@@ -25,8 +30,8 @@ Tokio's `Mutex` keeps a fair-ish FIFO `LinkedList<Waker>` but [does not guarante
 
 Three workload patterns this hurts:
 
-1. **Stream-of-thought split** — `"can you check the build"` → `"actually wait"` → `"check the build *and* run the e2e tests"` in 5 seconds. Today: 3 sequential turns; turn 1 wastes work, turn 2 reacts before seeing the correction, turn 3 finally has the full intent.
-2. **Late attachment / clarification** — text question, then 8 seconds later the screenshot. Today: 2 turns, the first answers without the screenshot.
+1. **Stream-of-thought split** — `"can you check the build"` → `"actually wait"` → `"check the build *and* run the e2e tests"` in 5 seconds. At that anchor: 3 sequential turns; turn 1 wastes work, turn 2 reacts before seeing the correction, turn 3 finally has the full intent.
+2. **Late attachment / clarification** — text question, then 8 seconds later the screenshot. At that anchor: 2 turns, the first answers without the screenshot.
 3. **Independent topics interleaved** — two unrelated asks back-to-back. The broker should merge them into one ACP turn; the agent answers both in one response (agents handle multi-intent prompts well).
 
 ### 1.2 Why at the broker layer
@@ -426,13 +431,13 @@ Properties:
 
 ### 3.5 Single uniform code path
 
-The packing is one template emitted N times — no special-case fast path for isolated messages. For `batch.len() == 1` the output is one delimiter + transcripts + prompt + images sequence, structurally equivalent to today's per-message dispatch with three small differences:
+The packing is one template emitted N times — no special-case fast path for isolated messages. For `batch.len() == 1` the output is one delimiter + transcripts + prompt + images sequence, structurally equivalent to the pinned per-message dispatch with three small differences:
 
 1. `<sender_context>` JSON now carries a `timestamp` field (additive schema change).
 2. `<sender_context>` is its own ContentBlock instead of being prepended into the same Text block as `{prompt}`.
-3. STT transcripts move from **before the `<sender_context>` envelope** (today's `adapter.rs:158-162`) to **after the delimiter but before `{prompt}`** — image ordering (after `{prompt}`) is unchanged.
+3. STT transcripts move from **before the `<sender_context>` envelope** (pinned `adapter.rs:158-162`) to **after the delimiter but before `{prompt}`** — image ordering (after `{prompt}`) is unchanged.
 
-Concretely (Scenario D below): in the current per-message path (`adapter.rs:158-162`), the transcript is prepended before the entire per-arrival template — including `<sender_context>` itself — so it reads as if it were user-typed text:
+Concretely (Scenario D below): in the pinned per-message path (`adapter.rs:158-162`), the transcript is prepended before the entire per-arrival template — including `<sender_context>` itself — so it reads as if it were user-typed text:
 
 ```
 [Voice message transcript]: hey can we sync about the deploy
@@ -517,7 +522,7 @@ The principle (instance of I3): **structural truth is non-negotiable, semantic i
 
 ### 3.7 Inbound Discord field fidelity (scope clarification)
 
-Today's broker (`discord.rs:480-483`) extracts only `msg.content` and `msg.attachments` from inbound Discord messages. Other fields — `embeds[]` (including auto-generated link previews), `stickers`, `reactions`, `reference` (reply chain) — are silently dropped. Dispatched ContentBlocks reflect only the fields openab currently ingests; **I3 applies to those fields specifically**. Closing the inbound-fidelity gap is tracked as a follow-up and is out of scope for this ADR.
+The pinned broker (`discord.rs:480-483`) extracts only `msg.content` and `msg.attachments` from inbound Discord messages. Other fields — `embeds[]` (including auto-generated link previews), `stickers`, `reactions`, `reference` (reply chain) — are silently dropped. Dispatched ContentBlocks at that anchor reflect only those ingested fields; **I3 applies to those fields specifically**. Closing the inbound-fidelity gap is tracked as a follow-up and is out of scope for this ADR.
 
 ---
 
@@ -713,7 +718,7 @@ LINE-style atomic cut-over is not required. In Phase 1 `message_processing_mode`
 
 **RFC MVP wrapper, `extra_blocks` placed inside the `<message>` tag.** A patch on the above: place each sub-message's `extra_blocks` immediately after its `<message index=N>` tag (JARVIS's suggested fix). **Rejected** because the same fix is achievable using `<sender_context>` itself as the boundary marker — no need to introduce a parallel `<message>` schema. §3's design is the same fix expressed without the new wrapper tag.
 
-**Keep current asymmetric ordering as a special case.** Preserve `adapter.rs:158-169` ordering via an `extra_blocks.len() == 1 && prompt.is_empty()` branch on every single-message dispatch. **Rejected.** Single uniform code path beats a fast-path branch for a marginal Scenario D readability difference. Scenario D's behavior change is reversible if cross-agent smoke shows real disruption (§3.6 rollback).
+**Keep the pinned asymmetric ordering as a special case.** Preserve `adapter.rs:158-169` ordering via an `extra_blocks.len() == 1 && prompt.is_empty()` branch on every single-message dispatch. **Rejected.** Single uniform code path beats a fast-path branch for a marginal Scenario D readability difference. Scenario D's behavior change is reversible if cross-agent smoke shows real disruption (§3.6 rollback).
 
 **Inject a leading `[Batched: N messages…]` banner string.** **Rejected — violates I3.** Broker injecting framing is a semantic directive ("treat these as one logical unit") that the agent can no longer un-see. Whether to treat the messages as one logical unit is the kind of judgment the agent should make from the structural facts (same `sender_id`, close `timestamp` deltas), not from a broker hint.
 
@@ -725,7 +730,7 @@ Two adjacent systems solve "user typed multiple times in quick succession" with 
 
 | Aspect | Hermes Agent | OpenClaw | Current openab | This ADR |
 |---|---|---|---|---|
-| Shape | Single-user runtime, gateway = agent | Single-user runtime | Multi-tenant broker → external ACP CLI | Same as current |
+| Shape | Single-user runtime, gateway = agent | Single-user runtime | Multi-tenant broker → external ACP CLI | Same as pinned baseline |
 | First-message latency | ~0.6–2.0s (Discord adapter debounce — API split compensation, not user-intent batching) | n/a observed | **0** (immediate dispatch) | **0** (preserved) |
 | Adapter-level batching | `_pending_text_batches`, `_text_batch_split_delay_seconds` — reassembles >2000-char Discord-auto-chunked messages | `extensions/discord/src/monitor/message-handler.ts` (preflight debounce only — not in-flight turn-boundary batching) | None | None (deliberate) |
 | In-flight new message | Single-slot `_pending_messages[key]` — **overwrites prior** + `interrupt_event.set()` cancels in-flight | n/a observed | N independent `tokio::spawn` tasks each park on per-thread mutex | Send to per-thread bounded `mpsc`; consumer batches at turn boundary |
@@ -739,13 +744,13 @@ Two adjacent systems solve "user typed multiple times in quick succession" with 
 
 **Three trade-off axes:**
 
-1. **Drop vs preserve.** Hermes' single-slot overwrite drops middle messages in fast bursts; openab (current and ADR) preserves all.
+1. **Drop vs preserve.** Hermes' single-slot overwrite drops middle messages in fast bursts; the pinned OpenAB baseline and this ADR preserve all.
 2. **Interrupt vs wait for boundary.** Hermes can interrupt the in-flight LLM call because the agent loop is in-process. openab cannot — the agent is an external ACP CLI that yields control only at turn end. This is an *architectural* constraint, not a design choice. The ADR turns it into a feature: the existing turn duration is the natural buffering window, with no added latency for isolated messages.
 3. **Debounce vs piggyback.** Hermes' Discord adapter pays ~0.6–2.0s per message regardless (for API split compensation). The ADR pays 0 for isolated messages — buffering only fills *during* an active turn, when the user is already waiting on the agent.
 
 **Conclusion:** Neither Hermes nor OpenClaw implements turn-boundary batching. This ADR's design is novel among these three systems — it turns the architectural constraint (no mid-turn interrupt for external ACP CLIs) into a feature (zero-latency first message + lossless FIFO buffering during active turns).
 
-**Note on OpenClaw source paths:** `stall-watchdog.ts` does not exist in the current OpenClaw repo — stall handling lives in `extensions/discord/src/monitor/inbound-worker.ts`.
+**Note on OpenClaw source paths:** `stall-watchdog.ts` was absent from the reviewed OpenClaw revision — stall handling lives in `extensions/discord/src/monitor/inbound-worker.ts`.
 
 HTTP request coalescing in proxies (Varnish, nginx) — same shape ("while one request is in flight, batch / dedupe others") in a different domain.
 
@@ -759,7 +764,7 @@ HTTP request coalescing in proxies (Varnish, nginx) — same shape ("while one r
 - **Wasted intermediate output eliminated** for fragmented input — turn 1's full output + tool execution before turn 3 supersedes it never gets generated. Saved tokens scale with input fragmentation.
 - **Deterministic same-thread ordering** — strict FIFO via per-thread `mpsc::channel` replaces the not-strictly-FIFO Tokio Mutex waker list.
 - **Attachment attribution recoverable by adjacency** (§3) — closes T1.4 / B1 with one structural change.
-- **No new packing schema invented.** Reuses `<sender_context>` (already known to every ACP agent that consumes today's per-message format) plus one additive `timestamp` field. `schema` stays `openab.sender.v1`.
+- **No new packing schema invented.** Reuses `<sender_context>` (already known to every ACP agent that consumes the pinned per-message format) plus one additive `timestamp` field. `schema` stays `openab.sender.v1`.
 - **Subsumes T2.b** (`sender_name` disambiguation) — `sender_id` is already in `<sender_context>` JSON.
 - **Subsumes T2.j** (`arrived_at_relative` offset) — agent computes any relative offset from absolute `timestamp`s.
 - **Single uniform packing code path.** N=1 and N≥2 share the exact same packer.
@@ -769,10 +774,10 @@ HTTP request coalescing in proxies (Varnish, nginx) — same shape ("while one r
 ### 6.2 Negative
 
 - **Multi-message batches lower the ACP-turn count visible to ops.** `bot_turns` ingest counter (`slack.rs:672-696`) runs before the dispatcher, so per-message loop limits still fire correctly. The downstream "ACP turns" metric shifts to count batches; document it.
-- **`/cancel` cancels one ACP turn that may now contain multiple user messages.** Documented: "cancel current ACP work; buffered messages fire next." `/cancel-all` covers drop-on-cancel (Phase 1).
+- **`/cancel` cancels one ACP turn that may now contain multiple user messages.** Documented: "cancel active ACP work; buffered messages fire next." `/cancel-all` covers drop-on-cancel (Phase 1).
 - **§2.7 zombie blast radius widens under batching** until the dedicated follow-up lands. Phase 1 is no-worse-than-released (it does not amplify the bug, but does not fix the underlying `cleanup_idle.try_lock` skip either).
 - **Scenario D regression even in `per-message` mode.** STT voice transcripts move from prepended-before-`<sender_context>` to placed-between-delimiter-and-prompt, changing the read order for single-message voice dispatches. The change is structural (it affects all three modes — `per-message` included — because all share the §3 packing path). Reversible via a special case if cross-agent smoke shows real disruption.
-- **`{prompt}` empty case is structurally valid.** Voice-only / attachment-only messages produce an empty line between `</sender_context>` and the first attachment block. Agents that strictly validate "non-empty prompt" need to relax that assumption — but this is already the case for any voice-only message under today's format.
+- **`{prompt}` empty case is structurally valid.** Voice-only / attachment-only messages produce an empty line between `</sender_context>` and the first attachment block. Agents that strictly validate "non-empty prompt" need to relax that assumption — but this is already the case for any voice-only message under the pinned format.
 - **Cross-agent recognition risk.** Multi-`<sender_context>` repetition is a new shape from the agent's perspective. Existing single-`<sender_context>` parsing should generalize naturally (it's just the same envelope opening twice), but Phase 1 includes a manual cross-agent smoke fixture against Claude Code, Cursor, and Copilot.
 - **Token-cost surface widens.** Each repetition re-emits the full `<sender_context>` JSON. For multi-bot channels with `max_buffered_messages = 30`, the per-batch envelope overhead is non-trivial. `max_batch_tokens` (default 24000) bounds total batch size — drain stops when either count or token cap fires, splitting only at message boundaries.
 

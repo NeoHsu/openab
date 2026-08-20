@@ -22,21 +22,22 @@ succeeds. Teams is intentionally absent from `VALID_PLATFORMS` and from the cron
 adapter map because ordinary Teams sends require a short-lived inbound event
 route.
 
-PR 11 added an explicit-path, default-off Gateway-local registry. A route enters
-that registry only after Bot Framework authentication plus Core structural,
+The [persistent-registry proposal](teams-trusted-persistent-conversation-registry.md)
+adds an explicit-path, default-off Gateway-local registry. A route enters that
+registry only after Bot Framework authentication plus Core structural,
 typed L2, and L3 admission. The registry retains the complete
 app/tenant/Bot-Framework-channel/conversation identity and validated
-`serviceUrl`, and exposes only active, non-expired records for PR 12. Core and
-ACP never receive the stored reference or `serviceUrl`.
+`serviceUrl`, and exposes only active, non-expired records for
+operator-scheduled delivery. Core and ACP never receive the stored reference or `serviceUrl`.
 
-PR 12 connects the existing operator scheduler to that registry without turning
-agent-writable usercron into cross-conversation authority. It does not add a new
+This proposal connects the existing operator scheduler to that registry without
+turning agent-writable usercron into cross-conversation authority. It does not add a new
 scheduler, create Teams conversations, install an app, or implement `/remind`.
 
 ## Constraints
 
 - Existing deployments and non-Teams cron behavior remain unchanged by default.
-- A Teams cron job may target only an exact active, non-expired PR 11 record.
+- A Teams cron job may target only an exact active, non-expired registry record.
 - The complete registry identity must be enforced; conversation ID alone is not
   a registry key.
 - `serviceUrl`, the stored record, and app credentials remain Gateway-local and
@@ -48,7 +49,7 @@ scheduler, create Teams conversations, install an app, or implement `/remind`.
   registry-reconciliation rules.
 - Every accepted content POST has a real Bot Framework activity ID. Ambiguous
   writes are `Unknown` and are never retried blindly.
-- M0 remains one Gateway writer and one active Standalone Core consumer.
+- The baseline remains one Gateway writer and one active Standalone Core consumer.
 
 ## Current-System Findings
 
@@ -67,9 +68,9 @@ arbitrary trusted Teams record without a future user/scope binding design.
 
 ### Standalone adapter lifetime
 
-At the PR 12 design baseline, Unified mode retained one shared adapter for cron.
+At the design baseline, Unified mode retained one shared adapter for cron.
 Standalone constructed a new `GatewayAdapter` inside each WebSocket connection
-loop and did not expose it to the scheduler. PR 12 needs a stable
+loop and did not expose it to the scheduler. This proposal needs a stable
 reconnect-aware proxy: the
 proxy delegates to the current negotiated connection, clears it on disconnect,
 and never creates a second Gateway WebSocket consumer.
@@ -93,7 +94,7 @@ resolves an outbound target through its conversation store, validates the
 stored service endpoint/cloud boundary, reconstructs the SDK reference inside
 the Teams plugin, and sends directly to the stored conversation. OpenAB adopts
 the Gateway-local resolution and endpoint validation, but requires the complete
-PR 11 key and active state rather than a conversation-ID-only lookup.
+registry key and active state rather than a conversation-ID-only lookup.
 
 Hermes Agent revision
 [`00e5a361b60f621ae2246dffdd0a0252895d8493`](https://github.com/NousResearch/hermes-agent/tree/00e5a361b60f621ae2246dffdd0a0252895d8493)
@@ -106,7 +107,7 @@ remains the only source of the endpoint.
 
 ### 1. Authority boundary
 
-Only baseline `[[cron.jobs]]` entries may set `platform = "teams"` in PR 12.
+Only baseline `[[cron.jobs]]` entries may set `platform = "teams"` under this proposal.
 These entries are operator-controlled process configuration and intentionally
 bypass inbound user L2/L3 checks at execution time, as existing operator cron
 does. Their destination is still constrained to a record that previously
@@ -153,7 +154,7 @@ Gateway therefore reconstructs and validates the complete registry key:
 (configured_app_id, teams_tenant_id, "msteams", channel)
 ```
 
-The raw `configToml`/`configUrl` chart contract remains authoritative; PR 12 does
+The raw `configToml`/`configUrl` chart contract remains authoritative; this proposal does
 not restore removed Helm field rendering or create a second cron configuration
 surface.
 
@@ -176,7 +177,7 @@ turn-local bot-owned mutations.
 `supports_persistent_conversation_send`, defaulting to `false`. Gateway
 advertises it for Teams only when:
 
-- the PR 11 registry opened safely;
+- the trusted persistent registry opened safely;
 - Teams send ACK is supported; and
 - Standalone reports exactly one active Core consumer.
 
@@ -189,9 +190,9 @@ frames have no inbound `reply_to` correlation.
 
 New Core does not emit this field unless the exact capability is available.
 Gateway rejects an unnegotiated field, an unsupported topology, malformed or
-mismatched identity, or a non-Teams use before lookup or HTTP. The existing PR
-11 registration capability is not reused as an optimistic send capability, so
-PR 11 Gateway peers fail closed.
+mismatched identity, or a non-Teams use before lookup or HTTP. The existing
+registration capability is not reused as an optimistic send capability, so
+registry-only Gateway peers fail closed.
 
 ### 5. Exact Gateway-local lookup
 
@@ -222,7 +223,7 @@ For each Teams execution:
    process to be edited, deleted, or reacted to.
 
 Teams is added to the scheduler's threadless platforms. It never calls
-`create_thread` or `rename_thread`, and no PR 12 path creates a new Teams
+`create_thread` or `rename_thread`, and no operator-cron path creates a new Teams
 conversation. Personal, groupChat, and channel behavior comes from the trusted
 stored conversation itself.
 
@@ -269,16 +270,16 @@ Team/channel/activity/sender IDs, target object, full registry path,
 `serviceUrl`, credentials, or Connector response body.
 
 The scheduled prompt necessarily enters the selected ACP session, but the
-persistent target does not. Tests and live evidence use only synthetic values
-or sanitized counts, order, and UI structure.
+persistent target does not. Tests and validation records use only synthetic values or sanitized counts,
+order, and UI structure.
 
 ## Compatibility and Rollout
 
 | Core | Gateway | Behavior |
 | --- | --- | --- |
 | old | old | Teams cron remains unsupported. |
-| old | new | No persistent target is emitted; reactive PR 11 behavior is unchanged. |
-| new | old/PR 11 | Capability defaults false; Teams cron stops before wire/ACP. |
+| old | new | No persistent target is emitted; reactive registry behavior is unchanged. |
+| new | registry-only Gateway | Capability defaults false; Teams cron stops before wire/ACP. |
 | new | new, registry off | Capability false; Teams cron stops before wire/ACP. |
 | new | new, registry on | Exact active lookup, required ACK, and reconciliation are enabled. |
 
@@ -286,7 +287,7 @@ Existing non-Teams cron jobs retain their defaults and routing. A recommended
 Standalone rollout is Core first with no imminently firing Teams job, verify the
 old Gateway fail-closed path, then upgrade Gateway, verify the negotiated
 capability, and only then enable a Teams baseline job. Gateway rollback leaves
-the PR 11 file untouched; a new Core paired with the rolled-back Gateway simply
+the registry file untouched; a new Core paired with the rolled-back Gateway simply
 cannot fire Teams cron.
 
 ## Validation Plan
@@ -319,28 +320,12 @@ Automated coverage must include:
     changed-line formatting, shipping-target Clippy, LSP, links, secret scans,
     and `git diff --check`.
 
-A separately authorized Microsoft 365 acceptance may reuse the existing trusted
-Personal record, restart Gateway before the scheduled time, enable one temporary
-operator baseline job, and verify:
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
-- no new inbound activity or registration is required;
-- exact persistent lookup precedes one trigger content write and all ACP work;
-- UI shows one scheduled trigger and one agent response with no duplicate,
-  placeholder, or extra activity;
-- the registry remains one active record and no identifier or message content is
-  retained as evidence;
-- Core/Gateway health, restart counts, token equality, direct-consumer count,
-  and a post-test quiet soak pass; and
-- temporary schedule/config changes are restored byte-exact while accepted
-  binaries may remain deployed.
+## Implementation Evidence
 
-GroupChat/channel UI, destructive uninstall, live blocked-403, TTL-boundary,
-and token-rotation cases remain `SKIPPED` unless safe environments and explicit
-additional authorization exist.
-
-## Implementation Status
-
-`[IMPLEMENTED AND LIVE VERIFIED — PR12-RC0]` Source commit
+The upstream decision remains Proposed. Automated evidence covers source commit
 `bc2aecc15330af9194f5cce5ca2305d2757606e8` implements bounded Teams baseline
 config, unconditional usercron rejection, threadless real-ID trigger gating,
 additive persistent target/capability negotiation, exact Gateway-local active
@@ -367,50 +352,6 @@ and stored references remain Gateway-local.
   links, whitespace, diff-sensitive secret guards, and Helm enabled/disabled
   rendering pass.
 
-### Microsoft 365 Personal live evidence — 2026-08-20
-
-- Clean-context `linux/amd64` Core and Gateway images for the source commit were
-  archive-hash verified, removed, reloaded, and checked by image revision and
-  binary hash without a registry push. Core-first rollout against the accepted
-  PR 11 Gateway fired one bounded synthetic Teams tick, rejected the missing
-  persistent-send capability, and produced zero Gateway writes, inbound events,
-  agent spawns, or sessions.
-- After Gateway rollout, one Gateway-only restart reloaded the unchanged
-  generation-20 registry for a second time while Core and Tunnel remained
-  unchanged. Both rollout quiet soaks had zero inbound event, content write,
-  mutation, reaction, cron fire, or socket error; exactly one direct Standalone
-  consumer remained.
-- One temporary operator baseline job then used the exact active Personal route.
-  It fired once and produced exactly two content writes: the first trigger
-  returned the required real platform identifier before one agent spawn and one
-  session resume, followed by one agent response write. There were zero inbound
-  events, capability rejections, trigger-delivery failures, cron errors, or
-  blind retries. Five status-reaction operations and one later bot-owned
-  mutation were turn-local operations rather than extra content activities.
-- The first harness verdict was a false negative because it treated status
-  reactions as forbidden extra activities and its remote Python runtime could
-  not parse Docker's nine-digit fractional timestamps. The harness immediately
-  restored the temporary config and did not rerun the user-visible schedule.
-  Required-ACK control flow, sanitized counts, and the final UI structure jointly
-  establish `cron fire → trigger delivered → agent work → response write`.
-- Personal UI contained exactly one scheduled trigger and one agent response,
-  with zero duplicate, placeholder, or extra content activity. One edit marker
-  matched the bot-owned mutation and one status reaction remained visible; the
-  response's semantics were not an acceptance criterion. The supplied snapshot
-  and displayed text were inspected in place and were not copied or retained.
-- Final sanitized inspection found one active generation-20 record with zero
-  consecutive forbidden outcomes. Base compose, environment, and config files
-  were byte-identical; the temporary job was absent; Core retained no Gateway
-  Teams credentials; Core and Gateway were healthy with restart count zero,
-  equal non-empty transport tokens, and one direct consumer. A final read-only
-  20-second soak had zero inbound event, write, mutation, or reaction.
-- Sanitized evidence SHA-256:
-  `ec78af676b187bc62d3a16c5a6d1857a6284fe3a91df5e68f2f8e0adc3e0193e`.
-  It contains no private Teams identifier, message text, platform write
-  identifier, endpoint value, raw log, absolute timestamp, or snapshot copy.
-  GroupChat/channel UI, destructive uninstall, live blocked-403, TTL-boundary,
-  and token-rotation cases remain `SKIPPED` exactly as scoped.
-
 ## Review Contract
 
 This is the proposed PR-body contract. It is not frozen until the owner or a
@@ -432,9 +373,8 @@ app installation or conversation creation, Graph/RSC/delegated permissions,
 registry CRUD or discovery, target aliases, catch-up after missed ticks,
 automatic retry/backoff, durable outbound queues, new cron expression semantics,
 new Teams thread creation, media/card cron payloads, restart-persistent activity
-ownership, multi-Gateway coordination, cross-process locking, sovereign-cloud
-expansion, and closing unavailable GroupChat/channel or destructive live
-matrices are outside PR 12.
+ownership, multi-Gateway coordination, cross-process locking, or sovereign-cloud
+expansion are outside PR 12.
 
 ### Accepted Residual Risks
 
@@ -467,10 +407,8 @@ target; Teams creates no scheduler thread; Standalone reconnects through one
 stable proxy without a second consumer; Unified and Standalone are semantically
 equivalent; `Delivered`, exact consecutive blocked outcomes, other `Rejected`
 outcomes, and `Unknown` update or preserve registry state exactly as declared
-and never blind-retry; target, prompt, response body, identifier, credential,
-and endpoint logging guards hold; and all required automated and separately
-authorized live checks pass or are explicitly `SKIPPED` for unavailable or
-destructive environments.
+and never blind-retry; and target, prompt, response body, identifier, credential,
+and endpoint logging guards hold.
 
 ### Follow-ups
 
@@ -479,8 +417,7 @@ and revalidate both at execution. Later work may add operator aliases and
 registry audit/CRUD, opt-out controls, external-scheduler ingress, catch-up or a
 durable outbox, media/card scheduled payloads, persistent bot-owned activity
 reconciliation, encrypted/shared transactional storage, multi-replica
-coordination, sovereign-cloud profiles, and safe GroupChat/channel/uninstall
-live matrices.
+coordination, or sovereign-cloud profiles.
 
 ## Consequences
 

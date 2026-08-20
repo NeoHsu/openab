@@ -18,12 +18,12 @@
 
 Teams has no generally available native status API equivalent to Slack
 `assistant.threads.setStatus`. Bot Connector typing activities are transient and
-not part of the Milestone 1 guarantee. The implemented Teams reaction backend
-is Microsoft public preview, explicitly opt-in, and therefore cannot be the
+not part of a generally available processing-status guarantee. The implemented
+Teams reaction backend is Microsoft public preview, explicitly opt-in, and therefore cannot be the
 default processing-indicator contract.
 
-PR 6 needs a visible, Graph-free processing lifecycle without enabling content
-streaming or weakening the existing route and bot-ownership checks. It must
+This proposal needs a visible, Graph-free processing lifecycle without enabling
+content streaming or weakening the existing route and bot-ownership checks. It must
 also preserve the batching contract: every event may keep its permanent queued
 receipt when reaction preview is enabled, while only the final event in a batch
 anchors transient progress.
@@ -149,8 +149,9 @@ it still creates at most one opt-in processing message for the turn.
 - Final answer delivery fails: report the existing delivery error and leave a
   delivery-failed terminal status when possible.
 - Gateway/Core restart or ownership/route expiry may prevent terminal cleanup.
-  Status state is intentionally process-local, matching existing M0 route and
-  ownership boundaries; PR 6 does not add crash replay or durable cleanup.
+  Status state is intentionally process-local, matching existing route and
+  ownership boundaries; this proposal does not add crash replay or durable
+  cleanup.
 
 ## Security boundaries
 
@@ -182,37 +183,10 @@ Automated tests must cover:
   message are both enabled; and
 - no status side effect before trust gates pass.
 
-Live Microsoft 365 acceptance requires Personal, groupChat, Team channel root,
-and Team channel reply environments. Verify visible create/update/terminal/
-delete ordering, a tool transition, error/timeout behavior, reaction-preview
-coexistence, and cleanup failure. Missing group/channel environments remain
-`SKIPPED`, never `PASS`.
-
-The 2026-08-08 Microsoft 365 Personal success subset passed with clean
-`e6aefb7` Gateway and Claude images:
-
-- one admitted Personal prompt requested a read-only tool action and an exact
-  final response;
-- the operator confirmed one visible processing activity completed and cleared,
-  the exact requested final response arrived, and the queued `👀` receipt
-  remained on the inbound activity;
-- Gateway recorded, in order, one reaction add, one status POST, one terminal
-  PUT, one final-content POST, and one status DELETE;
-- no typed-scope fallback, scope or identity deny, processing-status failure,
-  delivery failure, invalid-token rejection, invalid event, or multi-consumer
-  error was recorded; and
-- Gateway and Core remained healthy with matching non-empty WebSocket tokens
-  and `active_consumers = 1`.
-
-Only one PUT was recorded, so this run proves the terminal update but not a
-distinct intermediate tool-label update. Personal tool-transition,
-error/timeout, and cleanup-failure cases remain open. GroupChat, Team channel
-root, and Team channel reply remain `SKIPPED` for lack of environments.
-
 ## Implementation evidence
 
-The local PR 6 stack adds default-off config/environment resolution, internal
-message-status capability selection, additive reaction-support negotiation, and
+The branch implementation adds default-off config/environment resolution,
+internal message-status capability selection, additive reaction-support negotiation, and
 a turn-local `StatusMessageController`. Standalone requires a valid hello with
 all real-ID send/edit/delete primitives; Unified applies the same Core-facing
 backend semantics. Processing messages terminate before final content and are
@@ -227,10 +201,8 @@ ambiguous initial POST without fresh-send, failed duplicate PUT without blind
 retry, delete-after-terminal ordering, default-off side-effect freedom, and
 batched receipts with message progress anchored on the final event.
 
-Microsoft 365 Personal success ordering and reaction coexistence are
-live-validated as bounded above. Personal tool-transition, error/timeout, and
-cleanup-failure evidence remains open; groupChat and Team channel root/reply
-remain `SKIPPED` until environments exist.
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
 ## Consequences
 
@@ -246,6 +218,6 @@ remain `SKIPPED` until environments exist.
 
 - Each enabled turn adds one POST, several bounded PUTs, and normally one
   DELETE to the conversation write stream.
-- A process restart can orphan a processing message because M0 status state is
-  not durable.
+- A process restart can orphan a processing message because status state is
+  process-local and not durable.
 - Tool-heavy turns need transition coalescing to avoid cosmetic write pressure.

@@ -32,17 +32,17 @@ The Standalone event channel is a bounded in-process broadcast channel. It has n
 
 ## Decision
 
-### 1. Confirmed M0 product decisions
+### 1. Proposed baseline product decisions
 
-The following decisions are frozen for M0:
+The following decisions define this proposed single-process baseline:
 
 | ID | Decision |
 | --- | --- |
-| D1 | M0 supports one process replica and one active Standalone Core consumer per platform. Ingress after local enqueue is best-effort; there is no crash replay or exactly-once claim. A second consumer is warned at high severity and reported as unsupported, but is not rejected in this backward-compatible release. |
+| D1 | The baseline supports one process replica and one active Standalone Core consumer per platform. Ingress after local enqueue is best-effort; there is no crash replay or exactly-once claim. A second consumer is warned at high severity and reported as unsupported, but is not rejected in this backward-compatible release. |
 | D2 | Standalone uses an optional, client-initiated capability handshake. A peer that does not complete a supported handshake remains in legacy mode; missing ACKs are not delivery failures in legacy mode. |
-| D3 | `GatewayEvent.event_id` is correlation metadata, never a platform activity ID. New↔new create/send returns the real platform message ID. Teams channel-root and reply-chain presentation remains gated by the Microsoft 365 live-tenant matrix before PR 3 can ship. |
-| D4 | Teams M0 supports Microsoft commercial public cloud only. Sovereign-cloud and custom-proxy endpoints require an explicit future cloud profile. |
-| D5 | User-visible status and content streaming are independent capabilities. Teams M1 status must not reuse a streaming placeholder implicitly. |
+| D3 | `GatewayEvent.event_id` is correlation metadata, never a platform activity ID. New↔new create/send returns the real platform message ID. Teams channel-root and reply-chain presentation remains gated by the Microsoft 365 live-validation matrix before complete real-send support can be claimed. |
+| D4 | Teams supports Microsoft commercial public cloud only. Sovereign-cloud and custom-proxy endpoints require an explicit future cloud profile. |
+| D5 | User-visible status and content streaming are independent capabilities. Teams processing status must not reuse a streaming placeholder implicitly. |
 
 ### 2. Platform-aware capability contract
 
@@ -180,7 +180,7 @@ Each Gateway process counts active `/ws` Core consumers:
 - more than one: emit an error-level log and return `topology.supported = false` with `delivery_mode = "best_effort_broadcast"`;
 - disconnect decrements the count through a drop guard, including task cancellation paths.
 
-This detects unsupported fan-out inside one Gateway process. It cannot detect multiple independent Gateway replicas because M0 deliberately has no shared state. The Helm deployments therefore remain fixed at `replicas: 1` with `Recreate` strategy. External deployments must follow the same constraint.
+This detects unsupported fan-out inside one Gateway process. It cannot detect multiple independent Gateway replicas because the baseline deliberately has no shared state. The Helm deployments therefore remain fixed at `replicas: 1` with `Recreate` strategy. External deployments must follow the same constraint.
 
 Rejecting the second consumer would be a breaking change and is deferred.
 
@@ -199,7 +199,7 @@ Rejecting the second consumer would be a breaking change and is deferred.
 - Hello frames contain no platform credentials, service URLs, route records, or user identifiers.
 - Advertising a capability does not make an operation safe by itself; the adapter must emit the corresponding ACK on every terminal path before the flag is enabled.
 - `Unknown` preserves ambiguity instead of creating duplicates through automatic retry.
-- M0 does not claim durable enqueue, replay, duplicate-safe multi-consumer operation, or exactly-once delivery.
+- This baseline does not claim durable enqueue, replay, duplicate-safe multi-consumer operation, or exactly-once delivery.
 
 ## Consequences
 

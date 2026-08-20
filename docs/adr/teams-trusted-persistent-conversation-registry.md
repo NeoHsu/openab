@@ -22,7 +22,7 @@ validated Bot Framework `serviceUrl` and is indexed by an OpenAB event ID. It is
 deliberately process-local, expires after `route_ttl_secs`, and disappears when
 the Gateway restarts.
 
-PR 12 needs a trustworthy destination for scheduled Teams delivery after the
+Operator-scheduled delivery needs a trustworthy Teams destination after the
 original turn and ephemeral route have ended. Persisting every JWT-valid
 webhook is unsafe because Teams L2 scope and L3 sender identity are decided in
 Core, after Gateway publication. Persisting only after an agent reply is also
@@ -38,8 +38,8 @@ The trust and secret boundary is therefore split:
 - neither Core nor an ACP child may receive a persistent conversation
   reference or `serviceUrl`.
 
-PR 11 creates the registry and the post-trust promotion handshake. It does not
-send proactive messages or schedule work.
+This proposal creates the registry and post-trust promotion handshake. It does
+not send proactive messages or schedule work.
 
 ## Constraints
 
@@ -52,8 +52,8 @@ send proactive messages or schedule work.
 - `serviceUrl` remains Gateway-local and must not appear in Gateway wire events,
   ACP input, command responses, or application logs.
 - Standalone and Unified mode must apply the same promotion and storage rules.
-- M0 still supports one Gateway process and one direct Core consumer; PR 11 is
-  not a distributed registry or durable inbox.
+- The baseline supports one Gateway process and one direct Core consumer; this
+  is not a distributed registry or durable inbox.
 
 ## Prior Art and Industry Research
 
@@ -70,7 +70,7 @@ activities with `action = add` or `remove`.
 
 OpenAB adopts the incoming-reference and uninstall-signal model, but adds its
 own shared L2/L3 promotion gate because JWT validation alone is not OpenAB user
-or scope authorization. PR 11 does not use Microsoft Graph to install the app
+or scope authorization. This proposal does not use Microsoft Graph to install the app
 or discover new conversations.
 
 ### OpenClaw
@@ -120,7 +120,7 @@ do not provide restart-safe per-conversation authority.
 Persistence is disabled when `teams.conversation_registry_path` is absent or
 empty. This preserves all existing route and filesystem behavior.
 
-When configured, PR 11 resolves:
+When configured, the registry resolves:
 
 | Setting | Default when enabled | Purpose |
 | --- | ---: | --- |
@@ -215,7 +215,8 @@ Disabled -- trusted inbound + committed write --> Active (re-enabled)
 Revoked  -- trusted inbound + committed write --> Active (re-installed proof)
 ```
 
-Gateway-local delivery reconciliation exposes transitions for PR 12:
+Gateway-local delivery reconciliation exposes transitions for
+operator-scheduled delivery:
 
 - two consecutive explicit blocked/not-in-roster 403 outcomes disable an active
   record;
@@ -228,8 +229,8 @@ Gateway-local delivery reconciliation exposes transitions for PR 12:
 
 An `installationUpdate add` does not activate a route by itself because it has
 not passed user L3 admission. A subsequent trusted inbound activity may
-reactivate the record. PR 11 records and tests these transitions; PR 12 is the
-first caller of delivery reconciliation.
+reactivate the record. This proposal records and tests these transitions;
+operator-scheduled delivery is the first caller of reconciliation.
 
 ### Filesystem transaction and recovery
 
@@ -265,7 +266,7 @@ be evicted deterministically. Revoked records are not evicted to admit a new
 key; saturation rejects the new promotion and emits a count-only warning.
 
 This registry is not shared between replicas. Two Gateway processes must not
-write the same path. PR 11 performs no cross-process locking and advertises no
+write the same path. The registry performs no cross-process locking and advertises no
 persistent capability when the existing topology report is unsupported.
 
 ### Observability and privacy
@@ -319,18 +320,14 @@ Automated coverage must include:
     Clippy, config documentation, relative links, secret scanning, and
     `git diff --check`.
 
-A separately authorized Microsoft 365 acceptance may enable a temporary
-registry path, send one trusted Personal activity, verify a sanitized active
-count, recreate Gateway only, verify the same generation reloads, then restore
-byte-exact configuration. GroupChat/channel, installation removal, and blocked
-403 remain `SKIPPED` unless safe environments and explicit destructive-test
-authorization exist. Raw records and identifiers must not be retained as live
-evidence.
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
-## Implementation Status
+## Implementation Evidence
 
-`[IMPLEMENTED — automated 2026-08-19]` The implementation remains default-off
-and adds no proactive send path. Gateway owns a new versioned registry module
+The upstream decision remains Proposed.
+`[IMPLEMENTED — automated 2026-08-19]` The branch implementation remains
+default-off and adds no proactive send path. Gateway owns a new versioned registry module
 with complete composite keys, sparse trusted refresh, active/disabled/revoked
 state, one-year default retention, deterministic capacity handling, 16 MiB
 serialization cap, atomic replacement, Unix `0600`/`0700`, symlink/traversal
@@ -351,8 +348,8 @@ correlation fail closed without filesystem mutation or retry.
 reactivates a record independently of command, attachment, session, or ACP
 success. Authenticated tenant-allowed `installationUpdate remove` marks an
 existing record revoked and never creates one. Two explicit blocked outcomes,
-success reset, and active non-stale lookup are implemented as the PR 12
-reconciliation interface; no ambiguous outcome changes state.
+success reset, and active non-stale lookup are implemented as the
+operator-delivery reconciliation interface; no ambiguous outcome changes state.
 
 Automated gates pass for Core no-default and default suites (571 and 775 tests,
 excluding only the pre-existing macOS `/bin/false` fixture), Gateway Teams (122
@@ -362,34 +359,6 @@ shipping-target Clippy, links, secret scanning, LSP, and `git diff --check`.
 Full Windows target checking is environment-blocked by the absent MinGW compiler
 after the Rust std target installed; the `ReplaceFileW` branch was separately
 type-checked against `windows-sys 0.61.2`.
-
-`[LIVE VERIFIED 2026-08-20 — Personal promotion ordering and restart
-persistence]` The first bounded Personal command probe against implementation
-`00e5162574f0bd70c0f240b66cf15db81acd54f7` exposed a Standalone scheduling
-race: the one content write preceded the registration request. That probe was
-classified FAIL and the canonical environment automatically rolled back. Fix
-`5daf151123176eeda547b9de6decfa06def517fd` moved every Standalone Teams event
-onto the detached event processor, added task reaping and a blocking ordering
-regression test, and passed the complete automated matrix again.
-
-After the Core-first fix rollout, the retained generation-1 active record loaded
-across a Gateway-only recreation. One independently authenticated Personal
-command then produced exactly `trusted inbound → registration request →
-registry commit → content request → content write`; there was one refresh, one
-content write, and zero mutation, reaction, task failure, `Rejected`, `Unknown`,
-socket error, or agent process. The closed schema, complete composite key,
-active count, generation transition to 2, `0600` file, `0700` directory, valid
-Gateway-local endpoint and absence of forbidden fields all passed sanitized
-inspection. UI contained one user activity and one command response with no
-duplicate, placeholder, or extra activity; the screenshot and displayed text
-were inspected in place and not retained. A final Gateway-only recreation
-reloaded the same generation-2 active record while Core and Tunnel stayed
-unchanged; health, restart count 0, equal non-empty tokens, direct consumer 1,
-and a 30-second zero-event/zero-write soak passed. The accepted PR 11 deployment
-remains enabled through an explicit mode-`0600` override while base compose,
-environment and config files remain byte-identical. GroupChat/channel,
-installation removal, and blocked-403 live cases remain `SKIPPED` for unavailable
-or destructive environments.
 
 ## Review Contract
 
@@ -410,9 +379,8 @@ persistent reference or `serviceUrl` to Core or ACP.
 Sending proactive messages, Teams cron/reminders, a user-facing registry CRUD
 command, Graph app installation or discovery, RSC/ambient reading, a durable
 inbound queue, restart-persistent activity ownership or dedupe, multi-replica
-coordination, cross-process file locking, encryption at rest, sovereign-cloud
-expansion, and closing unavailable GroupChat/channel or destructive uninstall
-live environments are outside PR 11.
+coordination, cross-process file locking, encryption at rest, or sovereign-cloud
+expansion are outside PR 11.
 
 ### Accepted Residual Risks
 
@@ -439,10 +407,8 @@ cross-scope events perform no filesystem mutation; registration does not depend
 on ACP success or deadlock the Standalone reader; Unified and Standalone are
 semantically equivalent; refresh, disable, reactivation, and authenticated
 uninstall revocation follow the declared state machine; unsupported rolling
-pairs preserve process-local behavior; persistent references and service URLs
-never reach Core, ACP, responses, or logs; and all required automated and
-separately authorized live checks pass or are explicitly `SKIPPED` for
-unavailable or destructive environments.
+pairs preserve process-local behavior; and persistent references and service URLs
+never reach Core, ACP, responses, or logs.
 
 ### Follow-ups
 
@@ -450,8 +416,7 @@ PR 12 may consume only active, non-stale references for Teams cron and must feed
 its classified delivery outcomes back into the registry. Later work may add an
 operator CRUD/audit interface, encryption or an OS key store, cross-process
 locking or a transactional shared database, durable inbound/outbound queues,
-persistent bot-owned activity reconciliation, sovereign-cloud endpoint sets,
-and safe GroupChat/channel/uninstall live matrices.
+persistent bot-owned activity reconciliation, or sovereign-cloud endpoint sets.
 
 ## Consequences
 

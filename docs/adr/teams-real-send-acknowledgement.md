@@ -14,8 +14,8 @@
 
 ## Context
 
-PR 2 introduced an authenticated, bounded, gateway-local route for each Teams
-message activity. Before this decision, outbound Teams delivery still used a
+The [ephemeral-ingress decision](teams-ephemeral-ingress-state.md) introduced an
+authenticated, bounded, gateway-local route for each Teams message activity. Before this decision, outbound Teams delivery still used a
 conversation-only service URL cache, copied the OpenAB `event_id` into Bot
 Connector `replyToId`, and discarded the activity ID returned by Teams in
 Unified mode. Standalone Core could not require a send acknowledgement because
@@ -29,9 +29,8 @@ Those behaviors violated the identifier contract:
 - a timed-out or disconnected POST may already have completed and must not be
   represented as a safe rejection or retried blindly.
 
-Teams channel-root, channel-reply, personal, and group-chat presentation cannot
-be proven by HTTP mocks. D3 therefore keeps a Microsoft 365 live-tenant gate for
-reply-chain UX even after the transport and correlation paths are implemented.
+Teams controls channel-root, channel-reply, Personal, and group-chat
+presentation; HTTP transport tests cannot define or guarantee that UX.
 
 ## Decision
 
@@ -143,19 +142,18 @@ process. `ChatAdapter::send_message` and `send_message_with_reply` return a
 `Unknown` outcomes become errors; Unified no longer fabricates a synthetic ID
 for Teams delivery.
 
-Other Unified platforms retain their existing behavior. At the PR 3 boundary,
-Teams capabilities report required send acknowledgement while edit, delete,
-streaming, and status remain disabled. The later
+Other Unified platforms retain their existing behavior. At this decision's
+boundary, Teams capabilities report required send acknowledgement while edit,
+delete, streaming, and status remain disabled. The later
 [bot-owned mutation decision](teams-owned-message-mutations.md) enables guarded
 edit/delete without enabling streaming.
 
 ### Activity DTO
 
-The inbound DTO parses the D3 routing fields, including `activity.id`,
-`activity.replyToId`, `conversation.id`, `conversation.conversationType`,
+The inbound DTO parses the route and presentation fields, including
+`activity.id`, `activity.replyToId`, `conversation.id`, `conversation.conversationType`,
 `channelData.team.id`, `channelData.channel.id`, and `recipient.id`.
-Parsing does not claim that all associated Teams presentation behavior has been
-live-validated.
+Parsing these fields does not define or guarantee Teams presentation behavior.
 
 ## Compatibility
 
@@ -184,38 +182,8 @@ send an unsolicited response when the reply has no request ID.
   distribution, proactive-send support, or restart-persistent message
   ownership.
 
-## D3 live-tenant acceptance gate
-
-The following remain explicitly **unverified** until tested in Microsoft 365:
-
-- channel root normal-response placement;
-- channel reply-to-root and reply-to-reply placement;
-- whether group-chat normal responses display any quote UI;
-- explicit quote presentation in group and channel scopes;
-- malformed/empty activity IDs returned by the live Connector;
-- long-running turns near the configured route TTL;
-- live `429 Retry-After` behavior.
-
-PR 3 must not be described as shippable or D3-complete until the corresponding
-open cases in the [Teams live-validation tracker](../msteams-live-validation.md)
-are recorded. The conservative automated behavior is plain normal send and
-route-scoped explicit quote only.
-
-### Live evidence
-
-On 2026-08-07, a commercial-public-cloud Personal chat test confirmed that
-`SendToConversation` with only a body `replyToId` returned `Delivered` with a
-real activity ID but rendered as a plain message with no quote UI. The agent
-output contained a valid route-scoped `[[reply_to:...]]` directive, and Gateway
-reported neither target fallback nor rejection. OpenAB therefore switched
-explicit quotes to the documented `ReplyToActivity` endpoint.
-
-A follow-up test against that endpoint also returned `Delivered` with a real
-activity ID, with no target fallback, rejection, or unknown outcome. The same
-Personal client still rendered a plain message. For the tested commercial
-tenant/client, Personal normal responses and explicit bot replies therefore
-have no visual quote treatment; the explicit path remains useful as correct
-Bot Connector correlation and for the still-unverified group/channel scopes.
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
 ## Consequences
 
@@ -234,9 +202,7 @@ Bot Connector correlation and for the still-unverified group/channel scopes.
 - Replies fail after route expiry, capacity eviction, or process restart.
 - A successful Teams write with a malformed response is reported as unknown
   even though a message may be visible to the user.
-- Normal channel-thread presentation remains dependent on live Teams behavior;
-  mocks cannot close the D3 acceptance gate.
-- A successful Personal `ReplyToActivity` may render as a plain message with no
-  visual quote, even though transport correlation and acknowledgement succeed.
+- Teams clients control scope-specific thread and quote presentation; successful
+  transport correlation does not guarantee visible quote chrome.
 - Required ACKs make Connector latency visible to new Core peers and consume
   the configured 12-second Gateway ACK budget.

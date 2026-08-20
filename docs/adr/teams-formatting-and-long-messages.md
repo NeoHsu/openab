@@ -14,11 +14,11 @@
 
 ## Context
 
-At the PR 9 design baseline, OpenAB advertised Teams with a conservative
+At the initial long-message design baseline, OpenAB advertised Teams with a conservative
 4,096-character message limit. Core converted every negotiated non-character
 `MessageLimit` into an even smaller character count before calling
 `format::split_message`. This was a safe
-Milestone 0 default, but it does not model the Teams platform contract:
+compatibility default, but it does not model the Teams platform contract:
 
 - Microsoft documents an approximate 100 KB agent-message limit;
 - the size includes message text, image links, mentions, and reactions encoded
@@ -74,7 +74,8 @@ is applied, so their expanded output is included.
 OpenAB's current Teams content activity does not emit outbound mention entities,
 cards, or inline base64 images. If those fields are added later, their encoded
 size must receive an explicit reserve or a lower text budget before they share
-this capability. PR 9 does not infer authenticated mentions from plain text.
+this capability. This proposal does not infer authenticated mentions from plain
+text.
 
 ### 2. Core gains one budget-aware splitter
 
@@ -106,17 +107,18 @@ and reopen markers are included in the selected unit's budget. A zero limit or
 an otherwise unsplittable non-empty value is an error, not an infinite loop,
 truncation, invalid UTF-8, or oversized final-content write. A streaming turn
 may already own its acknowledged placeholder; that existing activity follows
-the PR 7 failure lifecycle and is never converted into a blind fresh send.
+the [progressive-response failure lifecycle](teams-progressive-response.md) and
+is never converted into a blind fresh send.
 
 The 1.5-second cosmetic Teams edit path may retain its existing conservative
 character preview. Authoritative final PUT/POST chunks use the exact negotiated
 budget. This keeps intermediate writes safely below the limit without widening
-PR 9 into a streaming-preview redesign.
+this proposal into a streaming-preview redesign.
 
 ### 3. Markdown remains text-only and tables use the existing fallback
 
-Teams outbound activities continue to set `textFormat = markdown`. PR 9 does
-not create Adaptive Cards or rich cards.
+Teams outbound activities continue to set `textFormat = markdown`. This
+proposal does not create Adaptive Cards or rich cards.
 
 OpenAB preserves the agent's Markdown source except for the existing configured
 table conversion:
@@ -134,8 +136,8 @@ into later chunks; an individual token longer than the whole budget may still
 be split at a valid Unicode boundary. Existing Discord mention-footer
 propagation is unchanged and is not applied to Teams. Headings, lists,
 strikethrough, and other Markdown remain subject to Microsoft's published
-desktop/iOS/Android support differences. PR 9 does not rewrite them into a new
-rich-message schema or claim identical presentation across clients.
+desktop/iOS/Android support differences. This proposal does not rewrite them
+into a new rich-message schema or claim identical presentation across clients.
 
 ### 4. Required-ACK chunk delivery is sequential and terminal
 
@@ -169,8 +171,8 @@ and status is cleared only after every final chunk is delivered.
 This rule applies to ordinary send-once, explicit-reply-first, progressive
 overflow, and rejected-placeholder recovery paths when required send ACK is
 available. Existing progressive helpers already implement the ordering and
-ambiguity rules; PR 9 unifies the send-once branch with that behavior rather
-than adding a second Teams-specific retry loop.
+ambiguity rules; this proposal unifies the send-once branch with that behavior
+rather than adding a second Teams-specific retry loop.
 
 ### 5. Rolling compatibility remains fail closed
 
@@ -184,7 +186,7 @@ than adding a second Teams-specific retry loop.
 
 A valid hello remains authoritative. Missing Teams capabilities in a valid hello
 do not fall back optimistically. Protocol version stays v1 because the
-`utf16_bytes` wire variant was introduced before PR 9.
+`utf16_bytes` wire variant was already additive before this proposal.
 
 ### 6. Observability is content-free
 
@@ -210,9 +212,11 @@ to retry the same body or silently change the limit during the turn.
   ownership, or multi-consumer work distribution.
 - Microsoft commercial public cloud remains the only supported Teams profile.
 
-## Implementation status (2026-08-12)
+## Implementation evidence (2026-08-12)
 
-PR 9 now implements the frozen `PR9-RC1` contract:
+The branch implementation covers this proposed decision. Historical test
+artifacts use `PR9-RC1` as an evidence identifier, not an upstream pull-request
+number:
 
 - Core maps all four existing `MessageLimit` variants into one exact budget
   splitter while retaining the character-limit compatibility wrapper.
@@ -234,51 +238,8 @@ pre-existing `/bin/false` case skipped), 466 Gateway library tests, and 48
 Unified binary tests. Core, Gateway, and Unified Clippy passed with
 `-D warnings`.
 
-A controlled Microsoft 365 Personal subset subsequently passed against canonical
-`linux/amd64` PR 9 Core and Gateway binaries. One table event rendered the
-default aligned fenced-code fallback in a single activity. A deterministic,
-offline ACP fixture then supplied an 82,020-UTF-16-byte fenced response; Teams
-showed three ordered, balanced code-block activities with the ASCII body,
-BMP-plus-supplementary tail, and permanent queued receipt intact. The fixture
-changed only the ACP response source; the canonical OpenAB binary hash remained
-unchanged.
-
-A separate one-shot bridge probe targeted the middle overflow POST of a
-162,038-UTF-16-byte three-chunk fixture. Microsoft delivered the target chunk,
-its Delivered ACK alone was withheld from Core, and the following observation
-window contained zero content commands: no suffix POST, retry, DELETE, cleanup,
-or warning activity. Teams UI showed only the delivered prefix and target
-marker; the suffix and end markers were absent. The direct Gateway connection
-was then restored byte-for-byte, with Gateway and Tunnel containers unchanged
-and all temporary proxy artifacts removed. Runtime filtering hid the Core
-Unknown and `batch dispatched` records, so those log-only markers remain
-`NOT OBSERVED`; the independent proxy, transport, timeout, and UI evidence
-establishes the exercised Unknown branch.
-
-A final deterministic Personal fixture supplied 239,964 UTF-16 bytes spanning
-ASCII, BMP, and supplementary-plane emoji. Core produced four budget-compliant
-content chunks. The transport sequence was placeholder POST, final PUT, one
-delivered overflow POST, one rejected overflow POST, and the existing single
-Rejected-warning POST. Microsoft explicitly rejected zero-based chunk 2 as
-`message_too_large`; Core reported 2 of 4 chunks delivered, did not send chunk
-3, and made no retry, DELETE, or cleanup write during a 592-second quiet window.
-Teams UI showed the session-reset notice, ASCII begin/end markers, the permanent
-queued receipt, and the accurate partial-delivery warning. The BMP and emoji end
-markers were absent, as required after the rejected middle chunk.
-
-This direct 413 closes the explicit-Rejected branch and confirms ordered
-stop-on-Rejected behavior plus sanitized partial-delivery reporting. It does
-not prove successful pure-BMP or pure-emoji near-limit delivery. Exact BMP and
-supplementary-scalar accounting remains covered by deterministic automated
-tests. Because the frozen contract explicitly accepts that the 80,000-byte
-target may receive a 413 and directs maintainers to revisit headroom only after
-direct 413 evidence, successful single-unit live boundaries are a focused
-headroom follow-up rather than a new PR 9 blocker.
-
-The frozen-contract Personal evidence now covers table fallback, mixed-Unicode
-long fenced code, ordered overflow, intermediate ACK-loss `Unknown`, and an
-explicit intermediate `Rejected`. GroupChat and channel remain `SKIPPED` until
-suitable environments exist.
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
 ## Verification
 
@@ -304,16 +265,6 @@ Automated verification must cover:
 - no regressions in existing character-based Discord/Slack splitting or Teams
   progressive ambiguity tests.
 
-Microsoft 365 Personal evidence verifies table fallback, mixed
-ASCII/BMP/emoji long fenced-code presentation, ordered multi-chunk display,
-intermediate overflow ACK-loss `Unknown`, and explicit
-`message_too_large` rejection with no later chunk. Successful near-limit
-pure-BMP and pure-emoji delivery is retained as a headroom follow-up because
-the direct 413 is an accepted residual risk, not an unmet frozen acceptance
-criterion. GroupChat and channel remain `SKIPPED` until environments exist.
-Build, deployment, proxy injection, and every future live event each require
-separate authorization.
-
 ## Review Contract
 
 This is the proposed PR-body contract. The PR description becomes canonical
@@ -331,8 +282,7 @@ partial when only a prefix was delivered.
 
 Adaptive Cards, outbound authenticated mentions, Graph/RSC files, proactive
 messaging, configurable Teams size limits, changing other platforms' advertised
-limits, automatic POST retry, rollback of delivered chunks, and closing
-GroupChat/channel live gates are not part of PR 9.
+limits, automatic POST retry, or rollback of delivered chunks are not part of PR 9.
 
 ### Accepted Residual Risks
 
@@ -354,8 +304,8 @@ Teams progressive and non-Teams character-splitting regressions pass.
 
 ### Follow-ups
 
-Run the separately approved Microsoft 365 live matrix; revisit headroom only on
-direct 413 evidence; add budget accounting if future activities carry mention
+Revisit headroom only on direct 413 evidence; add budget accounting if future
+activities carry mention
 entities or cards; evaluate richer cross-client Markdown normalization; and
 implement Adaptive Cards only after text-command semantics are stable.
 

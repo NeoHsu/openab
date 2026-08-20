@@ -20,8 +20,8 @@ Teams message activities can carry inline images and, in Personal chats with a
 separate `supportsFiles = true` manifest profile,
 `application/vnd.microsoft.teams.file.download.info` attachments. Microsoft
 states that file-consent APIs support Personal context only; wider file support
-requires Microsoft Graph. PR 8 remains Graph-free, so it supports only inline
-images and Personal image or UTF-8 text files.
+requires Microsoft Graph. This proposal remains Graph-free, so it supports only
+inline images and Personal image or UTF-8 text files.
 
 The existing Gateway attachment envelope can carry base64 bytes or a local
 path. Neither existing delivery mode is sufficient as the Teams security
@@ -36,8 +36,8 @@ contract:
 - Downloading before the Core gate would let an authenticated but untrusted
   sender consume network, memory, and image-processing resources.
 
-PR 8 therefore needs a two-phase ingress contract that works identically in
-Unified and Standalone deployments while preserving default-off behavior and
+The attachment-ingress design therefore needs a two-phase contract that works
+identically in Unified and Standalone deployments while preserving default-off behavior and
 rolling compatibility.
 
 ## Decision
@@ -105,8 +105,8 @@ the same logical transport instead of a Gateway-local path so both modes share
 validation, limits, failure behavior, and tests.
 
 Existing `Attachment.path` remains available to other colocated adapters; Teams
-PR 8 neither emits nor accepts a path. This prevents a Standalone Gateway path
-from being interpreted in the Core container.
+attachment ingress neither emits nor accepts a path. This prevents a Standalone
+Gateway path from being interpreted in the Core container.
 
 The materialized response must fit the explicit internal WebSocket frame cap.
 Core rejects an oversized response before JSON or base64 processing. The URL,
@@ -132,7 +132,7 @@ still requires the negotiated materialization capability.
 
 ### Supported Microsoft attachment forms
 
-PR 8 supports:
+This proposal supports:
 
 1. **Inline images in Personal, groupChat, and channel scopes**
    - declared MIME must be `image/*`;
@@ -180,8 +180,9 @@ Every attachment request uses a dedicated manual-redirect downloader:
 - error messages contain operation class and rejection category, never URL,
   query, token, tenant, conversation, activity, or opaque-reference values.
 
-M0 does not add a user-configurable host allowlist. New Microsoft cloud profiles
-or observed official hosts require a reviewed policy update.
+The commercial public-cloud profile does not add a user-configurable host
+allowlist. New Microsoft cloud profiles or observed official hosts require a
+reviewed policy update.
 
 ### Resource limits
 
@@ -254,7 +255,7 @@ continues processing text exactly as before.
   mismatch fail closed.
 - No Graph, RSC, delegated token, durable attachment queue, replay, or
   exactly-once download is introduced.
-- Microsoft commercial public cloud remains the only M0 cloud profile.
+- Microsoft commercial public cloud remains the only supported cloud profile.
 
 ## Manifest profiles
 
@@ -268,19 +269,23 @@ Operators enabling Personal paperclip files use a separate reviewed profile
 with `supportsFiles = true`. Inline images do not require this manifest opt-in.
 The profile adds no Microsoft Graph or RSC permission.
 
-## Implementation plan
+## Implementation evidence
 
-1. Add optional wire fields, capability negotiation, frame bounds, and rolling
-   compatibility tests.
-2. Add strict `inbound_attachments` config resolution and Standalone/Unified
-   capability gating.
-3. Parse bounded Teams attachment metadata into route-owned opaque references.
-4. Implement route-scoped materialization and hardened manual-redirect download.
-5. Share Core materialized-attachment conversion across Standalone and Unified.
-6. Add schema, trust-ordering, URL policy, size/MIME/UTF-8, attachment-only,
-   failure, and mode-parity tests.
-7. Update manifests, setup docs, config reference, and platform schema.
-8. Run local gates before any separately authorized Microsoft 365 live matrix.
+The branch implementation includes:
+
+1. optional wire fields, capability negotiation, frame bounds, and rolling
+   compatibility tests;
+2. strict `inbound_attachments` config resolution and Standalone/Unified
+   capability gating;
+3. bounded Teams metadata parsed into route-owned opaque references;
+4. route-scoped materialization with hardened manual redirects;
+5. shared Core conversion for Standalone and Unified;
+6. schema, trust-ordering, URL policy, size/MIME/UTF-8, attachment-only,
+   failure, and mode-parity tests; and
+7. aligned manifests, setup docs, config reference, and platform schema.
+
+Tenant-specific acceptance state and sanitized evidence are tracked in the
+[Teams live-validation tracker](../msteams-live-validation.md).
 
 ## Acceptance criteria
 
@@ -298,42 +303,6 @@ Automated verification must prove:
 - Standalone and Unified produce equivalent content blocks;
 - response and WebSocket frame ceilings; and
 - no path crosses a non-shared deployment boundary.
-
-Live acceptance remains separate. Personal must verify inline image, image file,
-UTF-8 text file, attachment-only input, rejected metadata, text-plus-attachment,
-and default-off behavior. GroupChat and channel inline-image cases remain
-`SKIPPED` when environments are unavailable; paperclip files outside Personal
-remain unsupported without Graph.
-
-### Live evidence
-
-- `[LIVE VERIFIED 2026-08-10 — Personal inline image with text]` Canonical
-  `9bf9d7f` Standalone Core and Gateway, with attachment ingress enabled on both,
-  processed one operator-approved Personal activity containing prompt text and a
-  pasted inline PNG. Gateway observed exactly one post-gate
-  `materialize_attachment` command, one content send, one content edit, four
-  reaction adds, and one reaction removal. There was no attachment, write,
-  hello, topology, reconnect, or process error and no late operation after the
-  declared 180-second window.
-- Operator UI evidence showed one `Edited` bot activity with the exact code that
-  appeared only in the image, no duplicate or warning activity, and the queued
-  `👀` receipt retained.
-- `[LIVE VERIFIED 2026-08-10 — Personal attachment-only inline image]` A second
-  operator-approved Personal activity contained one pasted inline PNG and no
-  text or caption. It again produced exactly one post-gate
-  `materialize_attachment` command, one content send, one content edit, four
-  reaction adds, and one removal. There was no attachment, write, hello,
-  topology, reconnect, process, or late-operation error. Operator UI evidence
-  showed one `Edited` bot activity with the exact image-only code, no duplicate
-  or warning activity, and the queued `👀` receipt retained.
-- The screenshots were inspected in place and are not stored in the repository
-  or memory. Neither turn emitted the Core `batch dispatched` info record, so
-  that log-only signal remains `NOT OBSERVED`; it is not substituted for the
-  independent transport and UI evidence.
-- `[LIVE PENDING]` Personal paperclip image and UTF-8 text files require the
-  separately approved `supportsFiles = true` profile. Personal rejected-metadata
-  and default-off cases remain open. GroupChat and channel inline-image cases
-  remain `SKIPPED` until environments are available.
 
 ## Consequences
 
