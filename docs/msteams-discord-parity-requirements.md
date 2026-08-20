@@ -1026,9 +1026,24 @@ Command table：
   registry且不得blind retry。
 - Agent-writable hot-reload `cronjob.toml`在PR 12明確拒絕Teams。`/remind`與user-created
   schedule須另案綁定initiating user／scope並於執行前重新驗證，不得借用operator cron authority。
-- Contract已freeze；local source、Core／Gateway／Unified automated coverage及文件已實作，
-  Microsoft 365 live acceptance仍待另行授權。Proactive install／conversation creation、Graph、
-  catch-up、durable outbox、registry CRUD及media/card scheduled payload皆非PR 12 scope。
+- Contract已freeze；source commit `bc2aecc15330af9194f5cce5ca2305d2757606e8`、
+  Core／Gateway／Unified automated coverage及文件均已完成。
+- `[LIVE VERIFIED 2026-08-20 — Personal operator cron]` Clean-context Core-first rollout先讓
+  新Core與PR 11 Gateway執行1個bounded tick，缺persistent-send capability時在wire、session及
+  ACP前fail closed，write與agent spawn皆為0。升級Gateway並做Gateway-only restart後，同一
+  generation-20 active registry載入兩次，Core／Tunnel不重建、direct consumer維持1。
+  Temporary operator job只fire 1次，依required-ACK control flow完成trigger Delivered、1次
+  agent spawn／session resume及response，共2個content writes；inbound、capability rejection、
+  trigger failure、cron error及blind retry皆為0。5個status reactions與1個bot-owned mutation
+  未增加content activity。UI只有1個scheduled trigger及1個agent response，無duplicate、
+  placeholder或extra activity；1個Edited marker及1個visible status reaction與transport一致。
+  Snapshot與顯示文字只原地檢視、未保存。Temporary config已byte-exact恢復，record仍active 1、
+  forbidden count 0；Core／Gateway healthy、restart 0、tokens一致、direct consumer 1且final
+  20秒zero-event／zero-write soak通過。Sanitized evidence SHA-256為
+  `ec78af676b187bc62d3a16c5a6d1857a6284fe3a91df5e68f2f8e0adc3e0193e`。
+- Proactive install／conversation creation、Graph、catch-up、durable outbox、registry CRUD、
+  media/card scheduled payload、GroupChat／channel UI、destructive uninstall、blocked-403、
+  TTL-boundary及token rotation皆非本次live scope或維持`SKIPPED`。
 
 ### Enterprise rollout
 

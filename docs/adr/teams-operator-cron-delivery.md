@@ -342,14 +342,13 @@ additional authorization exist.
 
 ## Implementation Status
 
-`[IMPLEMENTED — PR12-RC0]` The local working tree implements bounded Teams
-baseline config, unconditional usercron rejection, threadless real-ID trigger
-gating, additive persistent target/capability negotiation, exact Gateway-local
-active lookup, outcome-aware lifecycle reconciliation, a generation-safe
-Standalone adapter proxy, and Unified parity. Persistent writes do not retry;
-`serviceUrl` and stored references remain Gateway-local. Automated Core,
-Gateway, wire-schema, and Unified tests pass as recorded in the implementation
-evidence; separately authorized Microsoft 365 acceptance remains pending.
+`[IMPLEMENTED AND LIVE VERIFIED — PR12-RC0]` Source commit
+`bc2aecc15330af9194f5cce5ca2305d2757606e8` implements bounded Teams baseline
+config, unconditional usercron rejection, threadless real-ID trigger gating,
+additive persistent target/capability negotiation, exact Gateway-local active
+lookup, outcome-aware lifecycle reconciliation, a generation-safe Standalone
+adapter proxy, and Unified parity. Persistent writes do not retry; `serviceUrl`
+and stored references remain Gateway-local.
 
 ### Automated implementation evidence — 2026-08-20
 
@@ -369,10 +368,50 @@ evidence; separately authorized Microsoft 365 acceptance remains pending.
   all-features compile, changed-line formatting, LSP, contract/hash, relative
   links, whitespace, diff-sensitive secret guards, and Helm enabled/disabled
   rendering pass.
-- Microsoft 365 Personal transport/UI acceptance, GroupChat/channel,
-  destructive uninstall, live blocked-403, TTL-boundary, and token-rotation
-  cases remain `PENDING` or `SKIPPED` exactly as scoped; no live deployment was
-  performed for PR 12.
+
+### Microsoft 365 Personal live evidence — 2026-08-20
+
+- Clean-context `linux/amd64` Core and Gateway images for the source commit were
+  archive-hash verified, removed, reloaded, and checked by image revision and
+  binary hash without a registry push. Core-first rollout against the accepted
+  PR 11 Gateway fired one bounded synthetic Teams tick, rejected the missing
+  persistent-send capability, and produced zero Gateway writes, inbound events,
+  agent spawns, or sessions.
+- After Gateway rollout, one Gateway-only restart reloaded the unchanged
+  generation-20 registry for a second time while Core and Tunnel remained
+  unchanged. Both rollout quiet soaks had zero inbound event, content write,
+  mutation, reaction, cron fire, or socket error; exactly one direct Standalone
+  consumer remained.
+- One temporary operator baseline job then used the exact active Personal route.
+  It fired once and produced exactly two content writes: the first trigger
+  returned the required real platform identifier before one agent spawn and one
+  session resume, followed by one agent response write. There were zero inbound
+  events, capability rejections, trigger-delivery failures, cron errors, or
+  blind retries. Five status-reaction operations and one later bot-owned
+  mutation were turn-local operations rather than extra content activities.
+- The first harness verdict was a false negative because it treated status
+  reactions as forbidden extra activities and its remote Python runtime could
+  not parse Docker's nine-digit fractional timestamps. The harness immediately
+  restored the temporary config and did not rerun the user-visible schedule.
+  Required-ACK control flow, sanitized counts, and the final UI structure jointly
+  establish `cron fire → trigger delivered → agent work → response write`.
+- Personal UI contained exactly one scheduled trigger and one agent response,
+  with zero duplicate, placeholder, or extra content activity. One edit marker
+  matched the bot-owned mutation and one status reaction remained visible; the
+  response's semantics were not an acceptance criterion. The supplied snapshot
+  and displayed text were inspected in place and were not copied or retained.
+- Final sanitized inspection found one active generation-20 record with zero
+  consecutive forbidden outcomes. Base compose, environment, and config files
+  were byte-identical; the temporary job was absent; Core retained no Gateway
+  Teams credentials; Core and Gateway were healthy with restart count zero,
+  equal non-empty transport tokens, and one direct consumer. A final read-only
+  20-second soak had zero inbound event, write, mutation, or reaction.
+- Sanitized evidence SHA-256:
+  `ec78af676b187bc62d3a16c5a6d1857a6284fe3a91df5e68f2f8e0adc3e0193e`.
+  It contains no private Teams identifier, message text, platform write
+  identifier, endpoint value, raw log, absolute timestamp, or snapshot copy.
+  GroupChat/channel UI, destructive uninstall, live blocked-403, TTL-boundary,
+  and token-rotation cases remain `SKIPPED` exactly as scoped.
 
 ## Review Contract
 
