@@ -517,24 +517,24 @@ async fn register_trusted_gateway_conversation(
     }
 }
 
-fn spawn_trusted_gateway_conversation(
+fn spawn_teams_gateway_event(
     tasks: &mut tokio::task::JoinSet<()>,
-    adapter: Arc<dyn ChatAdapter>,
-    channel: ChannelRef,
-    typed_scope_allowed: bool,
+    event_json: String,
+    event_context: Arc<GatewayEventContext>,
+    event_order: Arc<Mutex<()>>,
+    serialize: bool,
 ) {
-    if typed_scope_allowed
-        && channel.platform.eq_ignore_ascii_case("teams")
-        && adapter
-            .capabilities(&channel.platform)
-            .supports_conversation_registry
-    {
-        tasks.spawn(register_trusted_gateway_conversation(
-            adapter,
-            channel,
-            typed_scope_allowed,
-        ));
-    }
+    tasks.spawn(async move {
+        let result = if serialize {
+            let _guard = event_order.lock().await;
+            process_gateway_event(&event_json, &event_context).await
+        } else {
+            process_gateway_event(&event_json, &event_context).await
+        };
+        if let Err(error) = result {
+            warn!(error = %error, "teams event processing failed");
+        }
+    });
 }
 
 async fn execute_gateway_command(
@@ -1784,20 +1784,19 @@ pub async fn run_gateway_adapter(
 
                             match serde_json::from_str::<GatewayEvent>(text_str) {
                                 Ok(event) => {
-                                    if event.platform.eq_ignore_ascii_case("teams")
-                                        && !event.content.attachments.is_empty()
-                                    {
-                                        let event_json = text_str.to_owned();
-                                        let event_context = teams_event_context.clone();
-                                        let event_order = teams_event_order.clone();
-                                        tasks.spawn(async move {
-                                            let _guard = event_order.lock().await;
-                                            if let Err(error) =
-                                                process_gateway_event(&event_json, &event_context).await
-                                            {
-                                                warn!(error = %error, "teams attachment event processing failed");
-                                            }
-                                        });
+                                    if event.platform.eq_ignore_ascii_case("teams") {
+                                        // Teams registration waits for a correlated GatewayResponse,
+                                        // so the whole event must run outside this WebSocket reader.
+                                        // This also guarantees registration completes before command,
+                                        // attachment, session, or agent side effects begin.
+                                        let serialize = !event.content.attachments.is_empty();
+                                        spawn_teams_gateway_event(
+                                            &mut tasks,
+                                            text_str.to_owned(),
+                                            teams_event_context.clone(),
+                                            teams_event_order.clone(),
+                                            serialize,
+                                        );
                                         continue;
                                     }
                                     if should_skip_event(&event, &filter) {
@@ -1838,13 +1837,6 @@ pub async fn run_gateway_adapter(
                                         parent_id: None,
                                         origin_event_id: Some(event.event_id.clone()),
                                     };
-
-                                    spawn_trusted_gateway_conversation(
-                                        &mut tasks,
-                                        adapter.clone(),
-                                        channel.clone(),
-                                        trusted_conversation_registration_allowed(&event),
-                                    );
 
                                     if let Some(command) = parse_command(&prompt) {
                                         let context = gateway_command_context(&event);
@@ -2120,6 +2112,11 @@ pub async fn run_gateway_adapter(
                             break;
                         }
                         _ => {}
+                    }
+                }
+                completed = tasks.join_next(), if !tasks.is_empty() => {
+                    if let Some(Err(error)) = completed {
+                        warn!(error = %error, "gateway event task failed");
                     }
                 }
                 _ = shutdown_rx.changed() => {
@@ -3222,37 +3219,55 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn standalone_registration_task_does_not_block_response_dispatch() {
+    async fn standalone_teams_task_orders_registration_before_command() -> anyhow::Result<()> {
         let probe = Arc::new(BlockingOutcomeAdapter::default());
+        let context = Arc::new(trusted_probe_context(probe.clone()));
+        let mut event: serde_json::Value =
+            serde_json::from_str(&attachment_event_json("trusted-user"))?;
+        event["content"]["text"] = "/cancel".into();
+        event["content"]["attachments"] = serde_json::json!([]);
         let mut tasks = tokio::task::JoinSet::new();
-        spawn_trusted_gateway_conversation(
+        spawn_teams_gateway_event(
             &mut tasks,
-            probe.clone(),
-            ChannelRef {
-                platform: "teams".into(),
-                channel_id: "conversation-1".into(),
-                thread_id: None,
-                parent_id: None,
-                origin_event_id: Some("event".into()),
-            },
-            true,
+            event.to_string(),
+            context,
+            Arc::new(Mutex::new(())),
+            false,
         );
 
-        let started = tokio::time::timeout(
+        let registration_started = tokio::time::timeout(
             std::time::Duration::from_millis(100),
             probe.registration_started.acquire(),
         )
         .await
-        .expect("spawned registration reached adapter")
+        .expect("detached Teams task reached registration")
         .expect("semaphore open");
-        started.forget();
-        assert_eq!(tasks.len(), 1);
+        registration_started.forget();
+        assert_eq!(probe.sends.load(Ordering::SeqCst), 0);
+        assert!(tokio::time::timeout(
+            std::time::Duration::from_millis(20),
+            probe.started.acquire(),
+        )
+        .await
+        .is_err());
+
         probe.registration_release.add_permits(1);
+        let command_started = tokio::time::timeout(
+            std::time::Duration::from_millis(100),
+            probe.started.acquire(),
+        )
+        .await
+        .expect("command started after registration")
+        .expect("semaphore open");
+        command_started.forget();
+        assert_eq!(probe.sends.load(Ordering::SeqCst), 1);
+        probe.release.add_permits(1);
         tokio::time::timeout(std::time::Duration::from_millis(100), tasks.join_next())
             .await
-            .expect("registration task completed")
-            .expect("registration task present")
-            .expect("registration task succeeded");
+            .expect("Teams event task completed")
+            .expect("Teams event task present")
+            .expect("Teams event task succeeded");
+        Ok(())
     }
 
     #[tokio::test]
