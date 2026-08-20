@@ -1,6 +1,6 @@
 # ADR: Teams Processing-Message Indicator
 
-- **Status:** Accepted and implemented; Personal success lifecycle live-validated, remaining live matrix pending
+- **Status:** Proposed
 - **Date:** 2026-08-07
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 6

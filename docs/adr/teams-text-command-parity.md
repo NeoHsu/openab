@@ -1,6 +1,6 @@
 # ADR: Teams Text Command Parity
 
-- **Status:** Accepted; review contract frozen
+- **Status:** Proposed
 - **Live status:** Personal runtime verified, including supported-backend `/usage`;
   menu discovery, GroupChat, and Team channel remain `SKIPPED`
 - **Date:** 2026-08-13

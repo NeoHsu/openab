@@ -1,6 +1,6 @@
 # ADR: Teams Budget-Aware Formatting and Ordered Long Messages
 
-- **Status:** Implemented; automated verification and frozen-contract Personal live acceptance complete
+- **Status:** Proposed
 - **Date:** 2026-08-10
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 9

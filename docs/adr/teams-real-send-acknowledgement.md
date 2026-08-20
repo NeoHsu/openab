@@ -1,6 +1,6 @@
 # ADR: Teams Real Send Acknowledgement and Reply Correlation
 
-- **Status:** Accepted; automated implementation complete, D3 live acceptance pending
+- **Status:** Proposed
 - **Date:** 2026-08-08
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 0 / PR 3

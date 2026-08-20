@@ -1,6 +1,6 @@
 # ADR: Teams Typed Scope and Mention Routing
 
-- **Status:** Accepted; Personal and rolling compatibility live-validated, group/channel validation pending
+- **Status:** Proposed
 - **Date:** 2026-08-07
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 5

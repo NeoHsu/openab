@@ -1,6 +1,6 @@
 # ADR: Teams Trusted Persistent Conversation Registry
 
-- **Status:** Accepted; review contract frozen
+- **Status:** Proposed
 - **Date:** 2026-08-19
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 2 / PR 11

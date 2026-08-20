@@ -1,6 +1,6 @@
 # ADR: Gateway Capabilities and Delivery Semantics
 
-- **Status:** Accepted for M0
+- **Status:** Proposed
 - **Date:** 2026-08-06
 - **Author:** Neo Hsu
 - **Scope:** Gateway capability negotiation and delivery semantics for Unified and Standalone adapters

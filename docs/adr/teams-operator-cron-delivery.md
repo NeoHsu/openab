@@ -1,6 +1,6 @@
 # ADR: Teams Operator Cron over Trusted Persistent Conversations
 
-- **Status:** Accepted; review contract frozen
+- **Status:** Proposed
 - **Date:** 2026-08-20
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 2 / PR 12

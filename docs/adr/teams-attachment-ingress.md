@@ -1,6 +1,6 @@
 # ADR: Teams Metadata-First Attachment Ingress
 
-- **Status:** Accepted for implementation
+- **Status:** Proposed
 - **Date:** 2026-08-09
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 8

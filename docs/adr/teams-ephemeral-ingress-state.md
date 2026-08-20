@@ -1,6 +1,6 @@
 # ADR: Teams Ephemeral Ingress Route and Duplicate Suppression
 
-- **Status:** Accepted
+- **Status:** Proposed
 - **Date:** 2026-08-07
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 0 / PR 2

@@ -1,7 +1,6 @@
 # ADR: Teams Public-Preview Message Reactions
 
-- **Status:** Accepted for opt-in testing; automated implementation and Personal
-  baseline, including soft- and hard-stall mappings, are live-verified
+- **Status:** Proposed
 - **Date:** 2026-08-09
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only reaction preview

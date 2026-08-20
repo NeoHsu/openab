@@ -1,9 +1,6 @@
 # ADR: Teams Progressive Edit Response
 
-- **Status:** Implemented; Microsoft 365 Personal success, overflow,
-  restart-boundary, reaction-progress, explicit-reply, route-expiry Rejected
-  recovery, final-content ACK-loss Unknown, and placeholder-POST ACK-loss
-  Unknown subsets verified
+- **Status:** Proposed
 - **Date:** 2026-08-08
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
