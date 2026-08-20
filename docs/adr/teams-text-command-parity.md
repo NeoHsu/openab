@@ -4,6 +4,7 @@
 - **Live status:** Personal runtime verified, including supported-backend `/usage`;
   menu discovery, GroupChat, and Team channel remain `SKIPPED`
 - **Date:** 2026-08-13
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 10
 - **Contract revision:** `PR10-RC1`
 - **Reviewed head:** `aaa683ce05f35ba801c2339332231c1dffcd72b9`
@@ -17,6 +18,8 @@
   - [Teams typed scope and mention routing](teams-typed-scope-and-mention-routing.md)
   - [Multi-platform adapters](multi-platform-adapters.md)
   - [Review Contract](../review-contract.md)
+
+---
 
 ## Context
 
@@ -46,10 +49,10 @@ At the reviewed design baseline, the implementation was split across platform en
 | `/cancel-all` | Implemented | Missing |
 | `/usage` | Ephemeral, Kiro-specific ACP query | Missing |
 
-The two Gateway paths also duplicate command dispatch. The Standalone path
-executes inside the WebSocket reader, so it currently uses an unacknowledged
+The two Gateway paths also duplicated command dispatch. At that baseline, the
+Standalone path executed inside the WebSocket reader and used an unacknowledged
 fire-and-forget response to avoid waiting for a reply that only the same reader
-can dispatch. That is incompatible with Teams required send acknowledgements.
+could dispatch. That was incompatible with Teams required send acknowledgements.
 
 `/usage` has an additional privacy boundary. Discord responses are ephemeral,
 but an ordinary Teams reply in a group chat or Team channel is visible to the
@@ -393,6 +396,9 @@ canonical Claude Core. The tenant package was not changed, and no push or PR
 creation was performed. PR 10 Personal runtime acceptance is complete; the
 unavailable menu, structured-mention, GroupChat, and Team channel cases remain
 explicitly `SKIPPED` rather than passed.
+
+> **Freeze note:** The proposal-language below is retained byte-for-byte. The
+> metadata above records the accepted frozen state.
 
 ## Review Contract
 

@@ -2,6 +2,8 @@
 
 - **Status:** Accepted for M0
 - **Date:** 2026-08-06
+- **Author:** Neo Hsu
+- **Scope:** Gateway capability negotiation and delivery semantics for Unified and Standalone adapters
 - **Decision owners:** OpenAB maintainers
 - **Related:**
   - [Teams ADR index](README.md#teams-bot-only-decisions)
@@ -13,6 +15,8 @@
   - [Teams message reactions preview](teams-message-reactions-preview.md)
   - [Teams processing-message indicator](teams-processing-indicator.md)
   - [Teams progressive edit response](teams-progressive-response.md)
+
+---
 
 ## Context
 

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted; automated implementation complete, D3 live acceptance pending
 - **Date:** 2026-08-08
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 0 / PR 3
 - **Related:**
   - [Teams ADR index](README.md#teams-bot-only-decisions)
@@ -10,6 +11,8 @@
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Custom Gateway](custom-gateway.md)
   - [Teams bot-owned message mutations](teams-owned-message-mutations.md)
+
+---
 
 ## Context
 

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted; review contract frozen
 - **Date:** 2026-08-20
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 2 / PR 12
 - **Contract revision:** `PR12-RC0`
 - **Reviewed head:** `a0e56f805a5b7135726fbf7fbba38d3967257917`
@@ -16,6 +17,8 @@
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
   - [Basic cron scheduler](basic-cronjob.md)
   - [Review Contract](../review-contract.md)
+
+---
 
 ## Context
 
@@ -71,9 +74,10 @@ arbitrary trusted Teams record without a future user/scope binding design.
 
 ### Standalone adapter lifetime
 
-Unified mode already retains one shared adapter for cron. Standalone currently
-constructs a new `GatewayAdapter` inside each WebSocket connection loop and does
-not expose it to the scheduler. PR 12 needs a stable reconnect-aware proxy: the
+At the PR 12 design baseline, Unified mode retained one shared adapter for cron.
+Standalone constructed a new `GatewayAdapter` inside each WebSocket connection
+loop and did not expose it to the scheduler. PR 12 needs a stable
+reconnect-aware proxy: the
 proxy delegates to the current negotiated connection, clears it on disconnect,
 and never creates a second Gateway WebSocket consumer.
 
@@ -413,6 +417,9 @@ and stored references remain Gateway-local.
   identifier, endpoint value, raw log, absolute timestamp, or snapshot copy.
   GroupChat/channel UI, destructive uninstall, live blocked-403, TTL-boundary,
   and token-rotation cases remain `SKIPPED` exactly as scoped.
+
+> **Freeze note:** The proposal-language below is retained byte-for-byte. The
+> metadata above records the accepted frozen state.
 
 ## Review Contract
 

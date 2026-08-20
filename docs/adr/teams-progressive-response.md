@@ -5,6 +5,7 @@
   recovery, final-content ACK-loss Unknown, and placeholder-POST ACK-loss
   Unknown subsets verified
 - **Date:** 2026-08-08
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
 - **Related:**
   - [Teams ADR index](README.md#teams-bot-only-decisions)
@@ -14,6 +15,8 @@
   - [Teams bot-owned message mutations](teams-owned-message-mutations.md)
   - [Teams processing-message indicator](teams-processing-indicator.md)
   - [Turn-boundary message batching](turn-boundary-batching.md)
+
+---
 
 ## Context
 

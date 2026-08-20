@@ -2,6 +2,7 @@
 
 - **Status:** Accepted; automated implementation complete, live-tenant acceptance pending
 - **Date:** 2026-08-09
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 0 / PR 4
 - **Related:**
   - [Teams ADR index](README.md#teams-bot-only-decisions)
@@ -11,6 +12,8 @@
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Teams public-preview message reactions](teams-message-reactions-preview.md)
   - [Teams progressive edit response](teams-progressive-response.md)
+
+---
 
 ## Context
 

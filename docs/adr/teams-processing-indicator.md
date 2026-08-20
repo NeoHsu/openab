@@ -2,6 +2,7 @@
 
 - **Status:** Accepted and implemented; Personal success lifecycle live-validated, remaining live matrix pending
 - **Date:** 2026-08-07
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 6
 - **Related:**
   - [Teams ADR index](README.md#teams-bot-only-decisions)
@@ -12,6 +13,8 @@
   - [Teams public-preview message reactions](teams-message-reactions-preview.md)
   - [Teams progressive edit response](teams-progressive-response.md)
   - [Turn-boundary message batching](turn-boundary-batching.md)
+
+---
 
 ## Context
 

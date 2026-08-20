@@ -2,6 +2,7 @@
 
 - **Status:** Accepted; Personal and rolling compatibility live-validated, group/channel validation pending
 - **Date:** 2026-08-07
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 5
 - **Related:**
   - [Teams ADR index](README.md#teams-bot-only-decisions)
@@ -10,14 +11,16 @@
   - [Identity trust-none](identity-trust-none.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
 
+---
+
 ## Context
 
-Teams currently publishes only a conversation route, sender, raw text, and an
-empty mention list. Core therefore evaluates every Gateway event with
-`is_dm = false`, cannot distinguish Personal, group chat, and Team channel
-scope, and cannot prove that a structured Teams mention targets the receiving
-bot. Pure text can also resemble an `@mention` without carrying an authenticated
-mention entity.
+Before PR 5, Teams published only a conversation route, sender, raw text, and
+an empty mention list. Core therefore evaluated every Gateway event with
+`is_dm = false`, could not distinguish Personal, group chat, and Team channel
+scope, and could not prove that a structured Teams mention targeted the
+receiving bot. Pure text could also resemble an `@mention` without carrying an
+authenticated mention entity.
 
 PR 5 must add scope and mention evidence without changing outbound routing,
 widening Graph authority, or requiring a lockstep Core/Gateway rollout.

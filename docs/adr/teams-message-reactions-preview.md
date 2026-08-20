@@ -3,6 +3,7 @@
 - **Status:** Accepted for opt-in testing; automated implementation and Personal
   baseline, including soft- and hard-stall mappings, are live-verified
 - **Date:** 2026-08-09
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only reaction preview
 - **Related:**
   - [Teams ADR index](README.md#teams-bot-only-decisions)
@@ -10,6 +11,8 @@
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Teams bot-owned message mutations](teams-owned-message-mutations.md)
+
+---
 
 ## Context
 

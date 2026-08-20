@@ -2,6 +2,7 @@
 
 - **Status:** Accepted for implementation
 - **Date:** 2026-08-09
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 8
 - **Related:**
   - [Teams ADR index](README.md#teams-bot-only-decisions)
@@ -12,6 +13,8 @@
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Teams typed scope and mention routing](teams-typed-scope-and-mention-routing.md)
   - [Microsoft: Send and receive files](https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/bots-filesv4)
+
+---
 
 ## Context
 

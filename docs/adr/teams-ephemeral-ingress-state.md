@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-08-07
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 0 / PR 2
 - **Related:**
   - [Teams ADR index](README.md#teams-bot-only-decisions)
@@ -10,6 +11,8 @@
   - [Custom Gateway](custom-gateway.md)
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
   - [Teams bot-owned message mutations](teams-owned-message-mutations.md)
+
+---
 
 ## Context
 

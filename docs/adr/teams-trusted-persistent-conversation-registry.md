@@ -2,6 +2,7 @@
 
 - **Status:** Accepted; review contract frozen
 - **Date:** 2026-08-19
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 2 / PR 11
 - **Contract revision:** `PR11-RC0`
 - **Reviewed head:** `30a0f28552bc458773aa0938ea1f908e57881653`
@@ -17,6 +18,8 @@
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
   - [Basic cron scheduler](basic-cronjob.md)
   - [Review Contract](../review-contract.md)
+
+---
 
 ## Context
 
@@ -394,6 +397,9 @@ remains enabled through an explicit mode-`0600` override while base compose,
 environment and config files remain byte-identical. GroupChat/channel,
 installation removal, and blocked-403 live cases remain `SKIPPED` for unavailable
 or destructive environments.
+
+> **Freeze note:** The proposal-language below is retained byte-for-byte. The
+> metadata above records the accepted frozen state.
 
 ## Review Contract
 

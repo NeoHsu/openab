@@ -2,6 +2,7 @@
 
 - **Status:** Implemented; automated verification and frozen-contract Personal live acceptance complete
 - **Date:** 2026-08-10
+- **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 9
 - **Contract freeze:** `PR9-RC1`
 - **Owner decision:** Accepted 2026-08-10
@@ -17,11 +18,14 @@
   - [Teams progressive edit response](teams-progressive-response.md)
   - [Multi-platform adapters](multi-platform-adapters.md)
 
+---
+
 ## Context
 
-OpenAB currently advertises Teams with a conservative 4,096-character message
-limit. Core converts every negotiated non-character `MessageLimit` into an even
-smaller character count before calling `format::split_message`. This was a safe
+At the PR 9 design baseline, OpenAB advertised Teams with a conservative
+4,096-character message limit. Core converted every negotiated non-character
+`MessageLimit` into an even smaller character count before calling
+`format::split_message`. This was a safe
 Milestone 0 default, but it does not model the Teams platform contract:
 
 - Microsoft documents an approximate 100 KB agent-message limit;
@@ -38,10 +42,10 @@ splitting and a Teams capability value that reflects the documented unit.
 Teams receives OpenAB content as text-only Bot Framework activities with
 `textFormat = markdown`. Microsoft documents only a subset of Markdown and
 states that text-only messages do not support tables. Rich cards likewise do
-not add Markdown-table support. OpenAB already has a table pre-pass whose
-default `code` mode converts a Markdown table to an aligned fenced block before
-message splitting, but the Teams setup guide currently recommends bypassing
-that fallback with `tables = "off"`.
+not add Markdown-table support. OpenAB already has a table pre-pass whose default `code` mode converts a
+Markdown table to an aligned fenced block before message splitting, but at that
+baseline the Teams setup guide recommended bypassing the fallback with
+`tables = "off"`.
 
 Long-message delivery also has two different safety levels. Structured Teams
 progressive finalization already waits for each required ACK, sends overflow in
@@ -317,6 +321,9 @@ the direct 413 is an accepted residual risk, not an unmet frozen acceptance
 criterion. GroupChat and channel remain `SKIPPED` until environments exist.
 Build, deployment, proxy injection, and every future live event each require
 separate authorization.
+
+> **Freeze note:** The proposal-language below is retained byte-for-byte. The
+> metadata above records the accepted frozen state.
 
 ## Review Contract
 
