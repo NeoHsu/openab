@@ -988,9 +988,23 @@ Command table：
   `serviceUrl`的correlated `register_conversation`。Standalone required response不阻塞reader，
   Unified使用相同Gateway handler；old peer、unsupported topology、expired／cross-scope route
   不寫檔且不retry。Authenticated tenant-allowed uninstall removal只revoke既有record。
-- `[PENDING — live]` 尚未在deployed canonical環境設定registry path或部署PR 11；需另行授權
-  一則trusted Personal promotion、Gateway-only recreate及sanitized generation reload，再
-  byte-exact restore。GroupChat／channel、uninstall及blocked-403 live cases維持`SKIPPED`。
+- `[LIVE FAILURE → FIXED 2026-08-20 — Standalone ordering]` 第一個bounded Personal
+  command probe雖建立generation-1 active record且只有1次registration與1次content write，
+  但transport為content write先於registration request，因此明確判為FAIL並自動rollback。
+  Fix `5daf151123176eeda547b9de6decfa06def517fd`將所有Standalone Teams event移至reader外
+  的tracked processor，先await correlated registration再執行command，並reap completed task；
+  blocking regression test及完整automated matrix重新通過。
+- `[LIVE VERIFIED 2026-08-20 — Personal promotion／refresh／restart persistence]` Core-first
+  fix rollout後，Gateway-only recreate先載回generation-1 active record。下一則獨立authenticated
+  Personal command順序為trusted inbound、registration request、registry commit、content request、
+  content write；refresh與content write各1，mutation、reaction、task failure、agent process、
+  `Rejected`、`Unknown`及socket error皆為0。Sanitized inspection確認closed schema、完整composite
+  key、active 1、generation 2、file `0600`、directory `0700`、Gateway-local endpoint valid且無
+  forbidden fields。UI只有1則user activity及1則command response，無duplicate、placeholder或
+  extra activity；screenshot與顯示文字只原地檢視、未保存。最後再只recreate Gateway並載回同一
+  generation-2 active record；Core／Tunnel不變、restart 0、direct consumer 1、tokens一致且30秒
+  zero-event／zero-write soak通過。Accepted deployment維持啟用，base compose／environment／
+  config byte-identical。GroupChat／channel、uninstall及blocked-403 live cases維持`SKIPPED`。
 - Proactive send、Teams cron／reminder、Graph install、durable inbox、persistent ownership及
   multi-replica store仍非PR 11 scope。
 
@@ -1074,7 +1088,7 @@ M0 release前需驗證：
 - Opt-in bot reaction add／remove於 personal、groupChat與channel inbound activity（Personal已驗證；groupChat／channel仍待環境）。
 - Bot-only attachments：Personal inline image、text-plus-attachment及attachment-only已驗證；Personal paperclip image／UTF-8 text、rejected metadata及default-off仍待驗證，groupChat／channel inline image維持`SKIPPED`。
 - PR 10 text commands：Personal六個canonical commands、`/model list`、`/agent list`、in-flight `/cancel`、buffered `/cancel-all`及supported-backend `/usage`已驗證；menu／structured mention／GroupChat／Team channel維持`SKIPPED`。
-- PR 11 persistent registry：automated promotion／restart round-trip已通過；deployed Personal promotion加Gateway-only recreate仍為`PENDING`，GroupChat／channel／uninstall／blocked-403維持`SKIPPED`。
+- PR 11 persistent registry：Personal post-trust refresh ordering、generation-1與generation-2 Gateway-only reload、mode `0600`／`0700`及single-response UI已驗證；GroupChat／channel／uninstall／blocked-403維持`SKIPPED`。
 - Reaction每秒兩次限制與 `429 Retry-After`。
 - Empty或 malformed activity ID。
 - Token refresh與 key rotation。

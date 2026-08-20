@@ -344,10 +344,11 @@ sender, message, activity, event, credential, and agent/session data.
 capability only when the configured store opens safely. Core issues one
 correlated `register_conversation` command only after structural, typed L2, and
 L3 Allow; old/untyped events and denied scopes do not issue it. Standalone runs
-the required-response operation outside the WebSocket reader, and Unified calls
-the same Gateway handler. Missing capability, unsupported topology, missing or
-expired origin route, and cross-conversation correlation fail closed without
-filesystem mutation or retry.
+each Teams event in a tracked task outside the WebSocket reader, awaits the
+correlated registration outcome before command or agent side effects, and reaps
+completed tasks; Unified calls the same Gateway handler. Missing capability,
+unsupported topology, missing or expired origin route, and cross-conversation
+correlation fail closed without filesystem mutation or retry.
 
 `[IMPLEMENTED — lifecycle]` A fresh trusted inbound route inserts, refreshes, or
 reactivates a record independently of command, attachment, session, or ACP
@@ -356,21 +357,42 @@ existing record revoked and never creates one. Two explicit blocked outcomes,
 success reset, and active non-stale lookup are implemented as the PR 12
 reconciliation interface; no ambiguous outcome changes state.
 
-Automated gates pass for Core no-default and default suites (excluding only the
-pre-existing macOS `/bin/false` fixture), the complete Gateway Teams suite,
-Unified Teams, platform-schema, config-first conformance, Helm disabled and
-explicit-registry rendering/lint, changed-line formatting, shipping-target
-Clippy, links, secret scanning, LSP, and `git diff --check`. Full Windows target
-checking is environment-blocked by the absent MinGW compiler after the Rust std
-target installed; the `ReplaceFileW` branch was separately type-checked against
-`windows-sys 0.61.2`.
+Automated gates pass for Core no-default and default suites (571 and 775 tests,
+excluding only the pre-existing macOS `/bin/false` fixture), Gateway Teams (122
+plus 2 config-first tests), Unified Teams (49), platform-schema (15), Helm
+disabled and explicit-registry rendering/lint, changed-line formatting,
+shipping-target Clippy, links, secret scanning, LSP, and `git diff --check`.
+Full Windows target checking is environment-blocked by the absent MinGW compiler
+after the Rust std target installed; the `ReplaceFileW` branch was separately
+type-checked against `windows-sys 0.61.2`.
 
-`[PENDING — separately authorized live acceptance]` No registry path is enabled
-on the deployed canonical PR 10 environment, and PR 11 has not been deployed.
-A future bounded test must prove sanitized promotion plus Gateway-only restart
-reload and then restore configuration. GroupChat/channel, installation removal,
-and blocked-403 live cases remain `SKIPPED` unless their required environments
-and destructive-test authorization become available.
+`[LIVE VERIFIED 2026-08-20 — Personal promotion ordering and restart
+persistence]` The first bounded Personal command probe against implementation
+`00e5162574f0bd70c0f240b66cf15db81acd54f7` exposed a Standalone scheduling
+race: the one content write preceded the registration request. That probe was
+classified FAIL and the canonical environment automatically rolled back. Fix
+`5daf151123176eeda547b9de6decfa06def517fd` moved every Standalone Teams event
+onto the detached event processor, added task reaping and a blocking ordering
+regression test, and passed the complete automated matrix again.
+
+After the Core-first fix rollout, the retained generation-1 active record loaded
+across a Gateway-only recreation. One independently authenticated Personal
+command then produced exactly `trusted inbound → registration request →
+registry commit → content request → content write`; there was one refresh, one
+content write, and zero mutation, reaction, task failure, `Rejected`, `Unknown`,
+socket error, or agent process. The closed schema, complete composite key,
+active count, generation transition to 2, `0600` file, `0700` directory, valid
+Gateway-local endpoint and absence of forbidden fields all passed sanitized
+inspection. UI contained one user activity and one command response with no
+duplicate, placeholder, or extra activity; the screenshot and displayed text
+were inspected in place and not retained. A final Gateway-only recreation
+reloaded the same generation-2 active record while Core and Tunnel stayed
+unchanged; health, restart count 0, equal non-empty tokens, direct consumer 1,
+and a 30-second zero-event/zero-write soak passed. The accepted PR 11 deployment
+remains enabled through an explicit mode-`0600` override while base compose,
+environment and config files remain byte-identical. GroupChat/channel,
+installation removal, and blocked-403 live cases remain `SKIPPED` for unavailable
+or destructive environments.
 
 ## Review Contract
 
