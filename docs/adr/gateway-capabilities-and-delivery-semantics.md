@@ -2,9 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-08-06
-- **Author:** Neo Hsu
-- **Scope:** Gateway capability negotiation and delivery semantics for Unified and Standalone adapters
-- **Decision owners:** OpenAB maintainers
+- **Author:** @NeoHsu
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Custom Gateway](custom-gateway.md)

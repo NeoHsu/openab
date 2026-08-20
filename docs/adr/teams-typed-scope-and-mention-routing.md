@@ -2,8 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-08-07
-- **Author:** Neo Hsu
-- **Scope:** Microsoft Teams bot-only Milestone 1 / PR 5
+- **Author:** @NeoHsu
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Multi-platform adapter architecture](multi-platform-adapters.md)

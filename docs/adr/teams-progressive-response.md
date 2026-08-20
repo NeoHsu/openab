@@ -2,8 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-08-08
-- **Author:** Neo Hsu
-- **Scope:** Microsoft Teams bot-only Milestone 1 / PR 7
+- **Author:** @NeoHsu
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Gateway capabilities and delivery semantics](gateway-capabilities-and-delivery-semantics.md)

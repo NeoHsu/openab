@@ -2,8 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-08-19
-- **Author:** Neo Hsu
-- **Scope:** Microsoft Teams bot-only Milestone 2 / PR 11
+- **Author:** @NeoHsu
 - **Contract revision:** `PR11-RC0`
 - **Reviewed head:** `30a0f28552bc458773aa0938ea1f908e57881653`
 - **Frozen contract SHA-256:** `1b187356bc36d10b5f1721e17ca2bc96ab905a5100d348d08907d0675fda01b4`

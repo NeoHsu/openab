@@ -2,8 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-08-08
-- **Author:** Neo Hsu
-- **Scope:** Microsoft Teams bot-only Milestone 0 / PR 3
+- **Author:** @NeoHsu
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)

@@ -4,8 +4,7 @@
 - **Live status:** Personal runtime verified, including supported-backend `/usage`;
   menu discovery, GroupChat, and Team channel remain `SKIPPED`
 - **Date:** 2026-08-13
-- **Author:** Neo Hsu
-- **Scope:** Microsoft Teams bot-only Milestone 1 / PR 10
+- **Author:** @NeoHsu
 - **Contract revision:** `PR10-RC1`
 - **Reviewed head:** `aaa683ce05f35ba801c2339332231c1dffcd72b9`
 - **Frozen contract SHA-256:** `94c5df66aeabda9b44a0fc28ebe12ec1d897c3cc437b64285e5aaa1f8028ccf4`

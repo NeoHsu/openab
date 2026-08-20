@@ -2,8 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-08-09
-- **Author:** Neo Hsu
-- **Scope:** Microsoft Teams bot-only Milestone 0 / PR 4
+- **Author:** @NeoHsu
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)

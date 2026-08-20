@@ -2,8 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-08-10
-- **Author:** Neo Hsu
-- **Scope:** Microsoft Teams bot-only Milestone 1 / PR 9
+- **Author:** @NeoHsu
 - **Contract freeze:** `PR9-RC1`
 - **Owner decision:** Accepted 2026-08-10
 - **Reviewed head:** `c80272d`

@@ -2,8 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-08-09
-- **Author:** Neo Hsu
-- **Scope:** Microsoft Teams bot-only reaction preview
+- **Author:** @NeoHsu
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
