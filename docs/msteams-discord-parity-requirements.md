@@ -1008,11 +1008,24 @@ Command table：
 - Proactive send、Teams cron／reminder、Graph install、durable inbox、persistent ownership及
   multi-replica store仍非PR 11 scope。
 
-#### PR 12 — Teams cron
+#### PR 12 — Teams operator cron
 
-- Teams加入 cron adapters。
-- Operator cron與 user reminder authority分離。
-- Stale／disabled route處理。
+- `[PROPOSED — PR12-RC0]` [ADR](adr/teams-operator-cron-delivery.md)只讓
+  operator-owned baseline `[[cron.jobs]]`以完整tenant／conversation identity選取PR 11
+  active、non-expired record；Gateway補上configured app與`msteams` channel identity，
+  `serviceUrl`及stored reference不離開Gateway。
+- 新的persistent-send capability與additive target必須在old peer、registry disabled、
+  unsupported topology、missing／expired／disabled／revoked／mismatched route時，於HTTP、
+  session及ACP之前fail closed。Standalone使用同一WebSocket的reconnect-aware adapter proxy，
+  不建立第二個broadcast consumer；Unified套用相同lookup與delivery semantics。
+- Teams cron不建立Discord-style child thread；第一個real-ID trigger Delivered後才啟動agent。
+  Delivered清除先前單次forbidden count，只有連續兩次exact
+  `MessageWritesBlocked`／`BotNotInConversationRoster`才disable；其他Rejected與Unknown不改
+  registry且不得blind retry。
+- Agent-writable hot-reload `cronjob.toml`在PR 12明確拒絕Teams。`/remind`與user-created
+  schedule須另案綁定initiating user／scope並於執行前重新驗證，不得借用operator cron authority。
+- Proposal尚未freeze且未實作；proactive install／conversation creation、Graph、catch-up、
+  durable outbox、registry CRUD及media/card scheduled payload皆非PR 12 scope。
 
 ### Enterprise rollout
 
