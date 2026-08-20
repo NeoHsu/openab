@@ -1010,7 +1010,7 @@ Command table：
 
 #### PR 12 — Teams operator cron
 
-- `[FROZEN — PR12-RC0]` [ADR](adr/teams-operator-cron-delivery.md)由owner於
+- `[IMPLEMENTED — PR12-RC0]` [ADR](adr/teams-operator-cron-delivery.md)由owner於
   2026-08-20批准；reviewed head為`a0e56f805a5b7135726fbf7fbba38d3967257917`，contract
   SHA-256為`2ddb1d5e3fe47756e3605636ef19420b87986ca539cfe034820cdf9ec3f30ae7`。只讓
   operator-owned baseline `[[cron.jobs]]`以完整tenant／conversation identity選取PR 11
@@ -1026,8 +1026,9 @@ Command table：
   registry且不得blind retry。
 - Agent-writable hot-reload `cronjob.toml`在PR 12明確拒絕Teams。`/remind`與user-created
   schedule須另案綁定initiating user／scope並於執行前重新驗證，不得借用operator cron authority。
-- Contract已freeze但尚未實作；proactive install／conversation creation、Graph、catch-up、
-  durable outbox、registry CRUD及media/card scheduled payload皆非PR 12 scope。
+- Contract已freeze；local source、Core／Gateway／Unified automated coverage及文件已實作，
+  Microsoft 365 live acceptance仍待另行授權。Proactive install／conversation creation、Graph、
+  catch-up、durable outbox、registry CRUD及media/card scheduled payload皆非PR 12 scope。
 
 ### Enterprise rollout
 

@@ -342,10 +342,37 @@ additional authorization exist.
 
 ## Implementation Status
 
-`[PROPOSED — PR12-RC0]` No implementation change has been made. Teams remains
-absent from scheduler platform validation and adapter registration, PR 11 does
-not advertise proactive-send capability, and the registry is not read by the
-current Teams send path.
+`[IMPLEMENTED — PR12-RC0]` The local working tree implements bounded Teams
+baseline config, unconditional usercron rejection, threadless real-ID trigger
+gating, additive persistent target/capability negotiation, exact Gateway-local
+active lookup, outcome-aware lifecycle reconciliation, a generation-safe
+Standalone adapter proxy, and Unified parity. Persistent writes do not retry;
+`serviceUrl` and stored references remain Gateway-local. Automated Core,
+Gateway, wire-schema, and Unified tests pass as recorded in the implementation
+evidence; separately authorized Microsoft 365 acceptance remains pending.
+
+### Automated implementation evidence — 2026-08-20
+
+- Core no-default suite: 577 passed, with only the documented macOS
+  `secrets::tests::resolve_exec_nonzero_exit` fixture excluded because this host
+  has no `/bin/false`.
+- Gateway Teams suite: 400 unit tests plus 2 config-first conformance tests
+  passed; persistent tests cover exact target rejection, real-ID delivery,
+  sanitized `Rejected`/`Unknown`, no retry on persistent `429`, successful
+  forbidden-count reset, and two-result disable.
+- Root all-features suite: 50 passed, including Unified target mapping,
+  registry-gated capability, and exact Standalone/Unified cron-adapter
+  selection. All-features test binaries also compile.
+- Platform-schema suites: 15 passed, including closed feature/source and Teams
+  manifest conformance.
+- Core, Gateway Teams, and root all-features Clippy pass with `-D warnings`;
+  all-features compile, changed-line formatting, LSP, contract/hash, relative
+  links, whitespace, diff-sensitive secret guards, and Helm enabled/disabled
+  rendering pass.
+- Microsoft 365 Personal transport/UI acceptance, GroupChat/channel,
+  destructive uninstall, live blocked-403, TTL-boundary, and token-rotation
+  cases remain `PENDING` or `SKIPPED` exactly as scoped; no live deployment was
+  performed for PR 12.
 
 ## Review Contract
 
