@@ -1,15 +1,8 @@
 # ADR: Teams Text Command Parity
 
 - **Status:** Proposed
-- **Live status:** Personal runtime verified, including supported-backend `/usage`;
-  menu discovery, GroupChat, and Team channel remain `SKIPPED`
 - **Date:** 2026-08-13
 - **Author:** @NeoHsu
-- **Contract revision:** `PR10-RC1`
-- **Reviewed head:** `aaa683ce05f35ba801c2339332231c1dffcd72b9`
-- **Frozen contract SHA-256:** `94c5df66aeabda9b44a0fc28ebe12ec1d897c3cc437b64285e5aaa1f8028ccf4`
-- **Frozen by:** owner approval on 2026-08-13
-- **Design baseline:** `86ec267b41fc31dbab82f65a555b154a168eac37`
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Slash commands](../slash-commands.md)
@@ -394,9 +387,6 @@ canonical Claude Core. The tenant package was not changed, and no push or PR
 creation was performed. PR 10 Personal runtime acceptance is complete; the
 unavailable menu, structured-mention, GroupChat, and Team channel cases remain
 explicitly `SKIPPED` rather than passed.
-
-> **Freeze note:** The proposal-language below is retained byte-for-byte. The
-> metadata above records the accepted frozen state.
 
 ## Review Contract
 

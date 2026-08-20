@@ -3,12 +3,6 @@
 - **Status:** Proposed
 - **Date:** 2026-08-10
 - **Author:** @NeoHsu
-- **Contract freeze:** `PR9-RC1`
-- **Owner decision:** Accepted 2026-08-10
-- **Reviewed head:** `c80272d`
-- **Contract SHA-256:** `304e1d1d0abae08ed2e28d6aadb38e9843d92fc8c5ba4c8cd603a254206f9118`
-- **Hash range:** UTF-8 bytes from `## Review Contract` through the byte before
-  `## Consequences` in reviewed head `c80272d`
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Gateway capabilities and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
@@ -319,9 +313,6 @@ the direct 413 is an accepted residual risk, not an unmet frozen acceptance
 criterion. GroupChat and channel remain `SKIPPED` until environments exist.
 Build, deployment, proxy injection, and every future live event each require
 separate authorization.
-
-> **Freeze note:** The proposal-language below is retained byte-for-byte. The
-> metadata above records the accepted frozen state.
 
 ## Review Contract
 

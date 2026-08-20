@@ -3,11 +3,6 @@
 - **Status:** Proposed
 - **Date:** 2026-08-19
 - **Author:** @NeoHsu
-- **Contract revision:** `PR11-RC0`
-- **Reviewed head:** `30a0f28552bc458773aa0938ea1f908e57881653`
-- **Frozen contract SHA-256:** `1b187356bc36d10b5f1721e17ca2bc96ab905a5100d348d08907d0675fda01b4`
-- **Frozen by:** owner approval on 2026-08-19
-- **Implementation baseline:** `22cd4d4c4de86d29eb545ced91fb639b38a3622c`
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
@@ -395,9 +390,6 @@ remains enabled through an explicit mode-`0600` override while base compose,
 environment and config files remain byte-identical. GroupChat/channel,
 installation removal, and blocked-403 live cases remain `SKIPPED` for unavailable
 or destructive environments.
-
-> **Freeze note:** The proposal-language below is retained byte-for-byte. The
-> metadata above records the accepted frozen state.
 
 ## Review Contract
 

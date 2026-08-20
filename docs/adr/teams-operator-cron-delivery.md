@@ -3,11 +3,6 @@
 - **Status:** Proposed
 - **Date:** 2026-08-20
 - **Author:** @NeoHsu
-- **Contract revision:** `PR12-RC0`
-- **Reviewed head:** `a0e56f805a5b7135726fbf7fbba38d3967257917`
-- **Frozen contract SHA-256:** `2ddb1d5e3fe47756e3605636ef19420b87986ca539cfe034820cdf9ec3f30ae7`
-- **Frozen by:** owner approval on 2026-08-20
-- **Implementation baseline:** `a1bcb1ffac989fd43efe91c5ce9d05b4396e3f4f`
 - **Related:**
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams trusted persistent conversation registry](teams-trusted-persistent-conversation-registry.md)
@@ -415,9 +410,6 @@ and stored references remain Gateway-local.
   identifier, endpoint value, raw log, absolute timestamp, or snapshot copy.
   GroupChat/channel UI, destructive uninstall, live blocked-403, TTL-boundary,
   and token-rotation cases remain `SKIPPED` exactly as scoped.
-
-> **Freeze note:** The proposal-language below is retained byte-for-byte. The
-> metadata above records the accepted frozen state.
 
 ## Review Contract
 
