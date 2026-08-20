@@ -4,7 +4,8 @@
 - **Date:** 2026-08-09
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 8
 - **Related:**
-  - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
+  - [Teams ADR index](README.md#teams-bot-only-decisions)
+  - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Inbound attachments](../inbound-attachments.md)
   - [Custom Gateway](custom-gateway.md)
   - [Gateway capabilities and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
@@ -42,9 +43,9 @@ rolling compatibility.
 
 ### Choose metadata-first materialization
 
-Adopt option 2 from the parity requirements: Gateway publishes bounded
-attachment metadata plus an opaque reference, and Core asks Gateway to
-materialize that reference only after the shared trust gate returns Allow.
+Use metadata-first materialization: Gateway publishes bounded attachment
+metadata plus an opaque reference, and Core asks Gateway to materialize that
+reference only after the shared trust gate returns Allow.
 
 Do not copy Core trust configuration into Gateway. A duplicated evaluator would
 create two policy authorities and could drift across rolling upgrades. The

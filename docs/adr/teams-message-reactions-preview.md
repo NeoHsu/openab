@@ -5,7 +5,8 @@
 - **Date:** 2026-08-09
 - **Scope:** Microsoft Teams bot-only reaction preview
 - **Related:**
-  - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
+  - [Teams ADR index](README.md#teams-bot-only-decisions)
+  - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Teams bot-owned message mutations](teams-owned-message-mutations.md)
@@ -168,7 +169,7 @@ warning, or extra placeholder. Core and Gateway remained healthy with one
 direct Core WebSocket consumer.
 
 This evidence closes only the tested Personal lifecycle and rejection cases.
-The matrix must still record:
+The remaining acceptance set must still record:
 
 - add and remove against inbound group-chat and channel activities;
 - mappings not exercised by the Personal lifecycle, including tool

@@ -58,6 +58,7 @@ New config fields MUST default to the previous behavior. Never change what exist
 ### 2. Thread Detection
 
 The definitive rules — do NOT reinvent this:
+
 - A channel is a thread if `thread_metadata` is present (NOT `parent_id`)
 - `bot_owns` = thread's `owner_id` matches the bot's user ID
 - Use `ChannelType` enum, not structural heuristics
@@ -66,6 +67,7 @@ The definitive rules — do NOT reinvent this:
 ### 3. Security — Child Process Environment
 
 Agent subprocesses start with `env_clear()`. The baseline env passed to the child is:
+
 - **All platforms:** `HOME`, `PATH`
 - **Unix only:** `USER`
 - **Windows only:** `USERPROFILE`, `USERNAME`, `SystemRoot`, `SystemDrive`
@@ -90,6 +92,7 @@ docker inspect rust:1-bookworm --format '{{index .RepoDigests 0}}'
 ### 5. Cross-Platform
 
 Gate platform-specific code with `#[cfg(target_os = "...")]`. After adding Unix-only calls (libc, signals), verify:
+
 ```bash
 cargo check --target x86_64-pc-windows-gnu
 ```
@@ -132,6 +135,7 @@ cargo test
 ```
 
 All three must pass before pushing. For cross-platform changes, add:
+
 ```bash
 cargo check --target x86_64-pc-windows-gnu
 ```
@@ -150,9 +154,11 @@ cargo check --target x86_64-pc-windows-gnu
 ## ADRs
 
 Read `docs/adr/` before implementing features in these areas:
+
 - Cron scheduler → `docs/adr/basic-cronjob.md`
 - Custom Gateway → `docs/adr/custom-gateway.md`
 - LINE adapter → `docs/adr/line-adapter.md`
 - Multi-platform adapters → `docs/adr/multi-platform-adapters.md`
+- Microsoft Teams bot-only behavior → `docs/adr/README.md#teams-bot-only-decisions`
 
 Write a new ADR if your feature introduces a new subsystem.

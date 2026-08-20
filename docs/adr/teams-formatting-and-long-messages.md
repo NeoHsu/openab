@@ -10,7 +10,8 @@
 - **Hash range:** UTF-8 bytes from `## Review Contract` through the byte before
   `## Consequences` in reviewed head `c80272d`
 - **Related:**
-  - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
+  - [Teams ADR index](README.md#teams-bot-only-decisions)
+  - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Gateway capabilities and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
   - [Teams progressive edit response](teams-progressive-response.md)

@@ -778,7 +778,7 @@ Connector POST/PUT/DELETE; Microsoft 365 live validation remains pending.
 > **Release validation:** Before marking Teams PR 3／PR 4 complete, record
 > personal, group-chat, channel-root, channel-reply, explicit-quote, and
 > bot-owned update/delete behavior in the
-> [Microsoft 365 live-tenant matrix](msteams-discord-parity-requirements.md#202-live-microsoft-365-tenant-matrix).
+> [Microsoft Teams live-validation tracker](msteams-live-validation.md).
 > HTTP mocks and successful Connector activity IDs do not close this gate.
 
 ### JWT validation failed

@@ -4,7 +4,8 @@
 - **Date:** 2026-08-09
 - **Scope:** Microsoft Teams bot-only Milestone 0 / PR 4
 - **Related:**
-  - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
+  - [Teams ADR index](README.md#teams-bot-only-decisions)
+  - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
@@ -208,8 +209,9 @@ a queued edit from running after a preceding delete removed ownership.
 
 Automated mocks and WebSocket tests cover URL construction, ownership,
 structured outcomes, retry bounds, ordering locks, and rolling compatibility.
-Before the Teams M0 stack is described as shippable, the Microsoft 365 matrix
-must still confirm the unverified scopes and failure modes below.
+Before the Teams M0 stack is described as shippable, the corresponding cases
+in the [Teams live-validation tracker](../msteams-live-validation.md) must be
+recorded.
 
 Verified on 2026-08-07 in a commercial-cloud Personal chat:
 
@@ -225,7 +227,7 @@ Verified on 2026-08-07 in a commercial-cloud Personal chat:
   outcomes, and restored the normal Core consumer after completion.
 
 This evidence closes only the Personal happy path and the two listed
-process-local rejection cases. The matrix must still confirm:
+process-local rejection cases. The remaining acceptance set must still confirm:
 
 - update and delete of bot-owned group-chat and channel activities;
 - rejection behavior for malformed or externally deleted IDs, plus route TTL

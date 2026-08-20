@@ -4,7 +4,8 @@
 - **Date:** 2026-08-07
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 6
 - **Related:**
-  - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
+  - [Teams ADR index](README.md#teams-bot-only-decisions)
+  - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Gateway capabilities and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
   - [Teams bot-owned message mutations](teams-owned-message-mutations.md)

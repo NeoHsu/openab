@@ -4,7 +4,8 @@
 - **Date:** 2026-08-08
 - **Scope:** Microsoft Teams bot-only Milestone 0 / PR 3
 - **Related:**
-  - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
+  - [Teams ADR index](README.md#teams-bot-only-decisions)
+  - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Custom Gateway](custom-gateway.md)
@@ -194,8 +195,9 @@ The following remain explicitly **unverified** until tested in Microsoft 365:
 - long-running turns near the configured route TTL;
 - live `429 Retry-After` behavior.
 
-PR 3 must not be described as shippable or D3-complete until that matrix is
-recorded. The conservative automated behavior is plain normal send and
+PR 3 must not be described as shippable or D3-complete until the corresponding
+open cases in the [Teams live-validation tracker](../msteams-live-validation.md)
+are recorded. The conservative automated behavior is plain normal send and
 route-scoped explicit quote only.
 
 ### Live evidence

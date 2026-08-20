@@ -510,7 +510,7 @@ peers keep fire-and-forget missing-ACK behavior after an incomplete hello.
 > **Release validation:** HTTP mocks do not prove Teams reply-chain presentation.
 > Before marking PR 3／PR 4 complete, record personal, group-chat, channel-root,
 > channel-reply, explicit-quote, and bot-owned update/delete cases in the
-> [Microsoft 365 live-tenant matrix](msteams-discord-parity-requirements.md#202-live-microsoft-365-tenant-matrix).
+> [Microsoft Teams live-validation tracker](msteams-live-validation.md).
 
 **Bot doesn't appear when @mentioning in a channel**
 

@@ -9,7 +9,8 @@
 - **Frozen by:** owner approval on 2026-08-20
 - **Implementation baseline:** `a1bcb1ffac989fd43efe91c5ce9d05b4396e3f4f`
 - **Related:**
-  - [Teams and Discord parity requirements](../msteams-discord-parity-requirements.md)
+  - [Teams ADR index](README.md#teams-bot-only-decisions)
+  - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams trusted persistent conversation registry](teams-trusted-persistent-conversation-registry.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)

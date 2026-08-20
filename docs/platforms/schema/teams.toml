@@ -465,6 +465,6 @@ source = "crates/openab-gateway/src/adapters/teams.rs"
 [[quirks]]
 date = "2026-08-08"
 title = "Real send acknowledgement is implemented; reply-chain UX remains live-gated"
-note = "Teams resolves `reply_to` only as an `event_id` route index, returns the real outbound activity ID, and reports delivered/rejected/unknown outcomes in Standalone and Unified modes. Normal sends use `SendToConversation`; explicit route-scoped quotes use `ReplyToActivity`. Personal transport is live-verified, but the tested client displayed no visual quote. Channel root/reply and group-chat presentation still require the D3 live-tenant matrix; inbound attachments remain future work."
+note = "Teams resolves `reply_to` only as an `event_id` route index, returns the real outbound activity ID, and reports delivered/rejected/unknown outcomes in Standalone and Unified modes. Normal sends use `SendToConversation`; explicit route-scoped quotes use `ReplyToActivity`. Personal transport is live-verified, but the tested client displayed no visual quote. Channel root/reply and group-chat presentation remain open in `docs/msteams-live-validation.md`."
 kind = "openab_decision"
 source = "docs/adr/teams-real-send-acknowledgement.md"

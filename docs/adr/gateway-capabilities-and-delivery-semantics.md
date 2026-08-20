@@ -3,7 +3,16 @@
 - **Status:** Accepted for M0
 - **Date:** 2026-08-06
 - **Decision owners:** OpenAB maintainers
-- **Related:** [Custom Gateway](custom-gateway.md), [Unified Binary](unified-binary.md), [Multi-Platform Adapters](multi-platform-adapters.md), [Teams–Discord parity requirements](../msteams-discord-parity-requirements.md), [Teams bot-owned message mutations](teams-owned-message-mutations.md), [Teams message reactions preview](teams-message-reactions-preview.md), [Teams processing-message indicator](teams-processing-indicator.md), [Teams progressive edit response](teams-progressive-response.md)
+- **Related:**
+  - [Teams ADR index](README.md#teams-bot-only-decisions)
+  - [Teams live-validation tracker](../msteams-live-validation.md)
+  - [Custom Gateway](custom-gateway.md)
+  - [Unified Binary](unified-binary.md)
+  - [Multi-Platform Adapters](multi-platform-adapters.md)
+  - [Teams bot-owned message mutations](teams-owned-message-mutations.md)
+  - [Teams message reactions preview](teams-message-reactions-preview.md)
+  - [Teams processing-message indicator](teams-processing-indicator.md)
+  - [Teams progressive edit response](teams-progressive-response.md)
 
 ## Context
 
@@ -233,4 +242,7 @@ Automated verification must cover:
 - Teams progressive-response selection only under explicit opt-in plus every required write primitive, in Standalone and Unified modes;
 - configurable 12-second ACK default.
 
-The D3 Teams channel-root/reply-chain semantics remain **externally unverified** until the Microsoft 365 live-tenant matrix in the parity requirements passes. This ADR does not waive that release gate.
+The D3 Teams channel-root/reply-chain semantics remain **externally unverified**
+until the corresponding cases in the
+[Teams live-validation tracker](../msteams-live-validation.md) are recorded. This
+ADR does not waive that release gate.
