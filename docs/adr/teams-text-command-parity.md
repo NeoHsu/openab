@@ -12,7 +12,6 @@
 - **Frozen by:** owner approval on 2026-08-13
 - **Design baseline:** `86ec267b41fc31dbab82f65a555b154a168eac37`
 - **Related:**
-  - [Teams ADR index](README.md#teams-bot-only-decisions)
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Slash commands](../slash-commands.md)
   - [Teams typed scope and mention routing](teams-typed-scope-and-mention-routing.md)

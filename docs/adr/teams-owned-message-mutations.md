@@ -5,7 +5,6 @@
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 0 / PR 4
 - **Related:**
-  - [Teams ADR index](README.md#teams-bot-only-decisions)
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)

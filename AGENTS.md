@@ -159,6 +159,5 @@ Read `docs/adr/` before implementing features in these areas:
 - Custom Gateway → `docs/adr/custom-gateway.md`
 - LINE adapter → `docs/adr/line-adapter.md`
 - Multi-platform adapters → `docs/adr/multi-platform-adapters.md`
-- Microsoft Teams bot-only behavior → `docs/adr/README.md#teams-bot-only-decisions`
 
 Write a new ADR if your feature introduces a new subsystem.

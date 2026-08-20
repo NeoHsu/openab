@@ -5,7 +5,6 @@
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 5
 - **Related:**
-  - [Teams ADR index](README.md#teams-bot-only-decisions)
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Multi-platform adapter architecture](multi-platform-adapters.md)
   - [Identity trust-none](identity-trust-none.md)

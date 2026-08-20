@@ -5,7 +5,6 @@
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 1 / PR 6
 - **Related:**
-  - [Teams ADR index](README.md#teams-bot-only-decisions)
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Gateway capabilities and delivery semantics](gateway-capabilities-and-delivery-semantics.md)
   - [Teams real send acknowledgement](teams-real-send-acknowledgement.md)

@@ -10,7 +10,6 @@
 - **Frozen by:** owner approval on 2026-08-19
 - **Implementation baseline:** `22cd4d4c4de86d29eb545ced91fb639b38a3622c`
 - **Related:**
-  - [Teams ADR index](README.md#teams-bot-only-decisions)
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Teams typed scope and mention routing](teams-typed-scope-and-mention-routing.md)

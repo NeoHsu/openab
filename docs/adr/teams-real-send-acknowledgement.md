@@ -5,7 +5,6 @@
 - **Author:** Neo Hsu
 - **Scope:** Microsoft Teams bot-only Milestone 0 / PR 3
 - **Related:**
-  - [Teams ADR index](README.md#teams-bot-only-decisions)
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Teams ephemeral ingress state](teams-ephemeral-ingress-state.md)
   - [Gateway capability and delivery semantics](gateway-capabilities-and-delivery-semantics.md)

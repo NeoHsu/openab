@@ -6,7 +6,6 @@
 - **Scope:** Gateway capability negotiation and delivery semantics for Unified and Standalone adapters
 - **Decision owners:** OpenAB maintainers
 - **Related:**
-  - [Teams ADR index](README.md#teams-bot-only-decisions)
   - [Teams live-validation tracker](../msteams-live-validation.md)
   - [Custom Gateway](custom-gateway.md)
   - [Unified Binary](unified-binary.md)

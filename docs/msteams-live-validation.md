@@ -3,7 +3,6 @@
 - **Status:** Active validation index
 - **Evidence through:** 2026-08-20
 - **Scope:** Microsoft commercial public cloud
-- **Decision authority:** [Teams ADR index](adr/README.md#teams-bot-only-decisions)
 
 This file tracks mutable Microsoft 365 acceptance state. It is **not** an ADR,
 product specification, implementation plan, or substitute for automated tests.
